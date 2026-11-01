@@ -43,12 +43,16 @@ interface SalesDocument extends Draft {
   balance: string;
   paid_total: string;
   transitions: string[];
+  can_void_payments?: boolean;
   payments: {
     id: string;
     amount: string;
     method: string;
     paid_at: string;
     reference: string;
+    voided?: boolean;
+    void_date?: string;
+    void_reason?: string;
   }[];
   events: { action: string; created_at: string; details: unknown }[];
 }
@@ -523,8 +527,17 @@ interface Catalog {
                 >{{ p.paid_at }} · {{ label(p.method) }} ·
                 {{ p.reference }}</span
               ><strong>{{ p.amount }}</strong>
+              @if(p.voided){<span>{{locale.t('Voided','ملغاة','Storniert')}} · {{p.void_date}} · {{p.void_reason}}</span>}
+              @else if(doc.can_void_payments){<button (click)="voidPaymentId=p.id; voidReason=''; voidDate=today" [disabled]="busy()">{{locale.t('Correct mistaken payment','تصحيح تحصيل خاطئ','Fehlerhafte Zahlung korrigieren')}}</button>}
             </div>
           }
+          @if(voidPaymentId){<form class="card form-fields" (ngSubmit)="voidPayment(doc)" #vf="ngForm">
+            <h3>{{locale.t('Void mistaken payment record','إلغاء تسجيل تحصيل خاطئ','Fehlerhaften Zahlungseintrag stornieren')}}</h3>
+            <p>{{locale.t('This preserves the original record and reverses its finance entry when booked. No money is refunded. A real return or refund needs its own business process.','سيُحفظ السجل الأصلي ويُعكس قيده المالي إن كان مرحلًا. لا يُرد أي مبلغ فعليًا. المرتجع أو رد الأموال الفعلي يحتاج إجراءه الخاص.','Der Originaleintrag bleibt erhalten; eine vorhandene Finanzbuchung wird storniert. Es wird kein Geld erstattet. Eine echte Retoure oder Erstattung benötigt einen eigenen Ablauf.')}}</p>
+            <label>{{locale.t('Correction date','تاريخ التصحيح','Korrekturdatum')}}<input type="date" name="voidDate" [(ngModel)]="voidDate" [max]="today" required /></label>
+            <label>{{locale.t('Reason','السبب','Grund')}}<input name="voidReason" [(ngModel)]="voidReason" required maxlength="500" /></label>
+            <button [disabled]="busy() || vf.invalid">{{locale.t('Confirm correction','تأكيد التصحيح','Korrektur bestätigen')}}</button><button type="button" (click)="voidPaymentId=''" [disabled]="busy()">{{locale.t('Cancel','إلغاء','Abbrechen')}}</button>
+          </form>}
           @if (doc.status === 'issued' || doc.status === 'partially_paid') {
             <form
               class="grid form-fields payment-form"
@@ -615,6 +628,7 @@ export class SalesComponent implements OnInit {
   catalogSearch = '';
   catalogId = '';
   editingId: string | null = null;
+  private defaultCurrency = 'EUR';
   draft: Draft = this.emptyDraft();
   payment = {
     amount: 0,
@@ -623,6 +637,7 @@ export class SalesComponent implements OnInit {
     reference: '',
   };
   private paymentKey = crypto.randomUUID();
+  voidPaymentId=''; voidReason=''; voidDate=this.today;
   private listRequest = 0;
   private customerRequest = 0;
   private catalogRequest = 0;
@@ -664,9 +679,9 @@ export class SalesComponent implements OnInit {
   ngOnInit() {
     this.load();
     this.api
-      .get<{ data: { currencies: { code: string }[] } }>('/reference-data')
+      .get<{ data: { currencies: { code: string }[]; defaults?: {currency_code:string} } }>('/reference-data')
       .subscribe({
-        next: (r) => this.currencies.set(r.data.currencies),
+        next: (r) => {this.currencies.set(r.data.currencies);this.defaultCurrency=r.data.defaults?.currency_code||'EUR';},
         error: (e) => this.fail(e),
       });
   }
@@ -684,7 +699,7 @@ export class SalesComponent implements OnInit {
     return {
       kind: 'quote',
       customer_id: '',
-      currency_code: 'EUR',
+      currency_code: this.defaultCurrency,
       issue_date: new Date().toLocaleDateString('en-CA'),
       due_date: null,
       notes: '',
@@ -790,6 +805,7 @@ export class SalesComponent implements OnInit {
         next: (r) => {
           this.selected.set(r.data);
           this.editor.set(false);
+          this.voidPaymentId='';
           this.payment.amount = Number(r.data.balance);
           this.paymentKey = crypto.randomUUID();
         },
@@ -863,6 +879,11 @@ export class SalesComponent implements OnInit {
       { ...this.payment, idempotency_key: this.paymentKey },
       true,
     );
+  }
+  voidPayment(doc: SalesDocument) {
+    if(this.busy() || !this.voidPaymentId || !this.voidReason.trim())return;
+    this.busy.set(true);this.error.set('');
+    this.api.post<{data:SalesDocument}>('/sales/documents/'+doc.id+'/payments/'+this.voidPaymentId+'/void',{void_date:this.voidDate,reason:this.voidReason}).pipe(finalize(()=>this.busy.set(false))).subscribe({next:r=>{this.selected.set(r.data);this.voidPaymentId='';this.paymentKey=crypto.randomUUID();this.payment.amount=Number(r.data.balance);this.load(this.page());},error:e=>this.fail(e)});
   }
   historySummary(value: unknown): string {
     const details = value as {

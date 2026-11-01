@@ -3,6 +3,14 @@
   color: #17212b;
   background: #f5f7fa;
 }
+.setup-fields { border: 0; padding: 0; display: grid; gap: 14px; min-width: 0; }
+.setup-fields label { display: grid; gap: 6px; }
+.setup-fields input, .setup-fields select { font: inherit; padding: 10px; max-width: 100%; border: 1px solid #ccd4de; border-radius: 8px; }
+.setup-checklist { padding-inline-start: 24px; }
+.setup-checklist li { margin-block: 24px; }
+app-onboarding { display: block; font-family: Arial, sans-serif; line-height: 1.6; }
+.setup-fields label.check-label { display: flex; align-items: center; gap: 10px; }
+.setup-fields input[type="checkbox"] { width: auto; min-width: 0; margin: 0; }
 .finance-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 20px 0; }
 .finance-filters label, .finance-editor > label { display: grid; gap: 7px; flex: 1 1 160px; }
 .finance-filters input, .finance-filters select, .finance-editor input, .finance-editor select { max-width: 100%; padding: 10px; border: 1px solid #ccd4de; border-radius: 7px; font: inherit; }

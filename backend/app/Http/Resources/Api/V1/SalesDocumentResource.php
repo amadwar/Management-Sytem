@@ -15,7 +15,9 @@ final class SalesDocumentResource extends JsonResource
     {
         $paid = BigDecimal::of(0);
         foreach ($this->payments as $payment) {
-            $paid = $paid->plus($payment->amount);
+            if (! $payment->voided_at) {
+                $paid = $paid->plus($payment->amount);
+            }
         }
 
         return [
@@ -29,7 +31,8 @@ final class SalesDocumentResource extends JsonResource
             'tax_total' => $this->tax_total, 'total' => $this->total, 'paid_total' => (string) $paid,
             'balance' => (string) BigDecimal::of($this->total)->minus($paid), 'version' => $this->version,
             'transitions' => DocumentKind::from($this->kind)->transitions($this->status),
-            'payments' => $this->payments->map(fn ($p) => ['id' => $p->public_id, 'amount' => $p->amount, 'paid_at' => $p->paid_at, 'method' => $p->method, 'reference' => $p->reference]),
+            'payments' => $this->payments->map(fn ($p) => ['id' => $p->public_id, 'amount' => $p->amount, 'paid_at' => $p->paid_at, 'method' => $p->method, 'reference' => $p->reference, 'voided' => $p->voided_at !== null, 'void_date' => $p->void_date, 'void_reason' => $p->void_reason]),
+            'can_void_payments' => $request->user()->hasPermission('sales.payments.void'),
             'events' => $this->whenLoaded('events', fn () => $this->events->map(fn ($e) => ['action' => $e->action, 'details' => $e->details, 'created_at' => $e->created_at?->toISOString()])),
             'created_at' => $this->created_at?->toISOString(),
         ];

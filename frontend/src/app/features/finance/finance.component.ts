@@ -183,6 +183,7 @@ export class FinanceComponent implements OnInit {
   emptyText() { return this.loading() ? this.t('Loading…', 'جار التحميل…', 'Wird geladen…') : this.t('No records in this view.', 'لا توجد سجلات في هذا العرض.', 'Keine Einträge in dieser Ansicht.'); }
   label(key: string) {
     const labels: Record<string, [string,string,string]> = {
+      voided: ['Voided','ملغاة','Storniert'],
       overview: ['Overview','الملخص','Übersicht'], entries: ['Journal','القيود اليومية','Buchungsjournal'], sources: ['Invoices & collections','الفواتير والتحصيلات','Rechnungen und Zahlungen'],
       accounts: ['Accounts','الحسابات','Konten'], ledger: ['Account statement','كشف الحساب','Kontoblatt'], period: ['Period closing','إقفال الفترات','Periodenabschluss'],
       draft: ['Draft','مسودة','Entwurf'], posted: ['Posted','مرحّل','Gebucht'], cancelled: ['Cancelled','ملغى','Verworfen'], reversed: ['Reversed','معكوس','Storniert'], unbooked: ['Unbooked','غير مرحّل','Nicht gebucht'],
@@ -192,7 +193,7 @@ export class FinanceComponent implements OnInit {
     }; const pair = labels[key]; return pair ? this.t(...pair) : key;
   }
   ngOnInit() {
-    this.api.get<{data:{currencies:{code:string}[]}}>('/reference-data').subscribe({ next: r => this.currencies.set(r.data.currencies.map(c => c.code)), error: e => this.fail(e) });
+    this.api.get<{data:{currencies:{code:string}[];defaults?:{currency_code:string}}}>('/reference-data').subscribe({ next: r => {this.currencies.set(r.data.currencies.map(c => c.code));if(r.data.defaults?.currency_code && !this.creating()){this.currency=r.data.defaults.currency_code;this.changeCurrency();}}, error: e => this.fail(e) });
     this.refresh();
   }
   setAccounts(r: AccountResponse) { this.accounts.set(r.data); this.closedThrough.set(r.closed_through); this.caps.set(r.capabilities); this.ready.set(true); }

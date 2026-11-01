@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Crm\TagController as CrmTagController;
 use App\Http\Controllers\Api\V1\Crm\WorkspaceController;
 use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\FinanceController;
+use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\ModuleController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PermissionController;
@@ -78,6 +79,8 @@ Route::prefix('v1')->group(function (): void {
         'tenant.user',
         'tenant.resolve',
     ])->group(function (): void {
+        Route::get('onboarding', [OnboardingController::class, 'show']);
+        Route::put('onboarding', [OnboardingController::class, 'save'])->middleware(['permission:organization.update', 'permission:modules.manage', 'permission:finance.manage']);
         Route::prefix('finance')->middleware(['module:finance', 'permission:finance.view'])->group(function (): void {
             $controller = FinanceController::class;
             Route::get('accounts', [$controller, 'accounts']);
@@ -120,6 +123,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('documents/{document}/status', [$controller, 'transition'])->middleware('permission:sales.update');
             Route::post('documents/{document}/convert', [$controller, 'convert'])->middleware('permission:sales.create');
             Route::post('documents/{document}/payments', [$controller, 'pay'])->middleware('permission:sales.payments.create');
+            Route::post('documents/{document}/payments/{payment}/void', [$controller, 'voidPayment'])->middleware('permission:sales.payments.void');
             Route::get('documents/{document}/pdf', [$controller, 'pdf']);
         });
 

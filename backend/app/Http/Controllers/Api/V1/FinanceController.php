@@ -98,7 +98,9 @@ final class FinanceController extends Controller
         $page->setCollection($page->getCollection()->map(function ($doc) use ($entries, $state) {
             $paid = BigDecimal::zero();
             foreach ($doc->payments as $p) {
-                $paid = $paid->plus($p->amount);
+                if (! $p->voided_at) {
+                    $paid = $paid->plus($p->amount);
+                }
             }
             $outstanding = BigDecimal::of($doc->total)->minus($paid);
 
@@ -106,7 +108,7 @@ final class FinanceController extends Controller
                 'issue_date' => $doc->issue_date, 'due_date' => $doc->due_date, 'total' => $doc->total, 'balance' => (string) $outstanding,
                 'overdue' => $outstanding->isPositive() && $doc->due_date && $doc->due_date < now()->toDateString(),
                 'booking_status' => $state($entries->firstWhere('sales_document_id', $doc->id)),
-                'payments' => $doc->payments->map(fn ($p) => ['id' => $p->public_id, ...$p->only(['amount', 'paid_at', 'method', 'reference']), 'booking_status' => $state($entries->firstWhere('sales_payment_id', $p->id))])];
+                'payments' => $doc->payments->map(fn ($p) => ['id' => $p->public_id, ...$p->only(['amount', 'paid_at', 'method', 'reference']), 'booking_status' => $p->voided_at ? 'voided' : $state($entries->firstWhere('sales_payment_id', $p->id))])];
         }));
 
         return response()->json(['data' => $page->items(), 'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()]]);

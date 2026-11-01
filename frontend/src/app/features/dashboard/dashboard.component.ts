@@ -20,6 +20,7 @@ import { LocaleService } from '../../core/i18n/locale.service';
       </div>
     </div>
     <div class="grid">
+      <article class="card"><h2>{{ locale.t('Start here', 'ابدأ من هنا', 'Hier starten') }}</h2><p>{{ locale.t('Company details and a guided first sale.', 'بيانات الشركة وخطوات أول عملية بيع.', 'Unternehmensdaten und Anleitung zum ersten Verkauf.') }}</p><a routerLink="/setup">{{ locale.t('Prepare company →', 'تجهيز الشركة ←', 'Unternehmen einrichten →') }}</a></article>
       <article class="card">
         <h2>{{ locale.t('Finance', 'المالية', 'Finanzen') }}</h2>
         <p>{{ locale.t('Accounts, expenses, collections and financial reports.', 'الحسابات والمصروفات والتحصيلات والتقارير المالية.', 'Konten, Ausgaben, Zahlungseingänge und Finanzberichte.') }}</p>

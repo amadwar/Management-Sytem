@@ -15,3 +15,6 @@ backend/storage/framework/views/*
 !backend/storage/framework/views/.gitignore
 backend/.phpunit.result.cache
 tmp/
+backend/storage/app/private/
+output/releases/
+*.mdrbackup

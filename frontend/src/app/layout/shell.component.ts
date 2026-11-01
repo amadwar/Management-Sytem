@@ -12,6 +12,7 @@ import { LocaleService } from '../core/i18n/locale.service';
         <div class="brand">MDR Business</div>
 
         <nav>
+          <a routerLink="/setup">{{ locale.t('Getting started', 'إعداد الشركة', 'Erste Schritte') }}</a>
           <a routerLink="/dashboard">
             {{ locale.t('Dashboard', 'لوحة البداية') }}
           </a>

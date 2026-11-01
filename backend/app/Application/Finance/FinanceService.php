@@ -179,6 +179,10 @@ final class FinanceService
             $this->lock();
             $payment = $kind === 'payment' ? SalesPayment::query()->where('public_id', $id)->firstOrFail() : null;
             $doc = SalesDocument::query()->when($payment, fn ($q) => $q->whereKey($payment->document_id), fn ($q) => $q->where('public_id', $id))->lockForUpdate()->firstOrFail();
+            if ($payment) {
+                $payment->refresh();
+                $this->require(! $payment->voided_at, 'Voided payments cannot be booked.');
+            }
             $field = $payment ? 'sales_payment_id' : 'sales_document_id';
             $sourceId = $payment?->id ?? $doc->id;
             if ($existing = JournalEntry::query()->where($field, $sourceId)->first()) {

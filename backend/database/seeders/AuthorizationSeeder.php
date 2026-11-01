@@ -28,7 +28,7 @@ final class AuthorizationSeeder extends Seeder
                 'catalog.update',
                 'catalog.delete',
             ],
-            'sales' => ['sales.view', 'sales.create', 'sales.update', 'sales.payments.create'],
+            'sales' => ['sales.view', 'sales.create', 'sales.update', 'sales.payments.create', 'sales.payments.void'],
             'crm' => [
                 'crm.opportunities.view', 'crm.opportunities.manage', 'crm.tickets.view', 'crm.tickets.manage',
                 'crm.reports.view', 'crm.customers.import', 'crm.customers.export',

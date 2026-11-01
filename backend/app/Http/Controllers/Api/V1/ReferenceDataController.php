@@ -9,6 +9,7 @@ use App\Models\City;
 use App\Models\Country;
 use App\Models\Currency;
 use App\Models\Language;
+use App\Models\Organization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,6 +19,7 @@ final class ReferenceDataController extends Controller
     {
         return response()->json([
             'data' => [
+                'defaults' => ['currency_code' => Organization::query()->first()?->currency?->code ?? 'EUR'],
                 'countries' => Country::query()
                     ->where('is_active', true)
                     ->orderBy('name_en')

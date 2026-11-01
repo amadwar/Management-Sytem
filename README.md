@@ -1,5 +1,7 @@
 # MDR Business Platform — Phases 1–5
 
+Local furniture pilot: [Start here (Arabic)](START_HERE_AR.md), [walkthrough](docs/FURNITURE_PILOT_AR.md), [validation](docs/PILOT_VALIDATION_REPORT.md). Company setup is at `/setup`. Local pilot operations now include reasoned payment correction, encrypted database snapshots and isolated restore drills. Hosting remains a separate step.
+
 Production-oriented SaaS core for a general business platform.
 
 The local business MVP includes CRM, Sales/Orders/Invoicing, Inventory, Purchasing and Operational Finance. See [Phase 5 finance](docs/PHASE5_FINANCE.md), [current validation](docs/PHASE5_VALIDATION_REPORT.md), [commercial release work](docs/COMMERCIAL_READINESS.md), [Phase 4 scope and API](docs/PHASE4_INVENTORY.md), and [Phase 3 scope and API](docs/PHASE3_SALES.md).

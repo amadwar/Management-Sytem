@@ -3,11 +3,13 @@
 namespace App\Application\Sales;
 
 use App\Application\Audit\AuditLogger;
+use App\Application\Finance\FinanceService;
 use App\Domain\Sales\DocumentKind;
 use App\Domain\Sales\DocumentTotals;
 use App\Domain\Tenancy\TenantContext;
 use App\Models\CrmCustomer;
 use App\Models\Currency;
+use App\Models\FinancePeriod;
 use App\Models\JournalEntry;
 use App\Models\Organization;
 use App\Models\SalesDocument;
@@ -67,7 +69,7 @@ final class SalesWorkflow
             $this->require(in_array($data['status'], DocumentKind::from($doc->kind)->transitions($doc->status), true), 'Invalid status transition.');
             if ($data['status'] === 'cancelled') {
                 $this->require(! JournalEntry::query()->where('sales_document_id', $doc->id)->whereDoesntHave('reversal')->exists(), 'Reverse the finance entry before cancelling this invoice.');
-                $this->require(! $doc->payments()->exists(), 'A paid invoice cannot be cancelled.');
+                $this->require(! $doc->payments()->whereNull('voided_at')->exists(), 'A paid invoice cannot be cancelled.');
                 $this->require(! SalesDocument::query()->where('source_id', $doc->id)->where('status', '!=', 'cancelled')->exists(), 'Cancel the linked document first.');
             }
             $from = $doc->status;
@@ -114,7 +116,7 @@ final class SalesWorkflow
             $amount = BigDecimal::of((string) $data['amount']);
             $this->require($amount->isGreaterThan(0), 'Payment must be positive.');
             $this->require($amount->isEqualTo($amount->toScale($doc->currency_precision, RoundingMode::Down)), 'Payment has too many decimal places.');
-            $paid = BigDecimal::of((string) $doc->payments()->sum('amount'));
+            $paid = $this->paid($doc);
             $this->require($amount->isLessThanOrEqualTo(BigDecimal::of($doc->total)->minus($paid)), 'Payment exceeds the outstanding balance.');
             $payment = $doc->payments()->create([...$data, 'public_id' => (string) Str::uuid()]);
             $doc->update(['status' => $paid->plus($amount)->isEqualTo($doc->total) ? 'paid' : 'partially_paid', 'version' => $doc->version + 1]);
@@ -122,6 +124,50 @@ final class SalesWorkflow
 
             return $doc;
         }, 3);
+    }
+
+    public function voidPayment(string $document, string $paymentId, array $data, Request $request): SalesDocument
+    {
+        return DB::transaction(function () use ($document, $paymentId, $data, $request) {
+            // Same lock order as finance: tenant first, sales document second.
+            app(FinanceService::class)->lock();
+            $doc = $this->locked($document);
+            $payment = $doc->payments()->where('public_id', $paymentId)->lockForUpdate()->firstOrFail();
+            if ($payment->voided_at) {
+                abort_unless($payment->void_date === $data['void_date'] && $payment->void_reason === $data['reason'], 409, 'Payment was already voided with different details.');
+
+                return $doc;
+            }
+            $this->require($doc->kind === 'invoice' && $doc->status !== 'cancelled', 'Only an active invoice payment may be corrected.');
+            $this->require($data['void_date'] >= $payment->paid_at, 'Correction cannot predate payment.');
+            $closed = FinancePeriod::query()->value('closed_through');
+            $this->require(! $closed || $data['void_date'] > $closed, 'Correction date is in a closed period.');
+            $entry = JournalEntry::query()->where('sales_payment_id', $payment->id)->first();
+            if ($entry) {
+                abort_unless($request->user()->hasPermission('finance.post'), 403, 'Finance posting permission is required to correct a booked payment.');
+                if ($reversal = $entry->reversal()->first()) {
+                    $this->require($data['void_date'] >= $reversal->entry_date, 'Correction cannot predate the existing finance reversal.');
+                } else {
+                    app(FinanceService::class)->reverse($entry->public_id, ['entry_date' => $data['void_date'], 'description' => $data['reason']], $request);
+                }
+            }
+            $payment->update(['voided_at' => now(), 'void_date' => $data['void_date'], 'void_reason' => $data['reason'], 'voided_by' => $request->user()->id]);
+            $paid = $this->paid($doc);
+            $doc->update(['status' => $paid->isZero() ? 'issued' : ($paid->isEqualTo($doc->total) ? 'paid' : 'partially_paid'), 'version' => $doc->version + 1]);
+            $this->event($doc, 'payment_voided', $request, ['payment' => $payment->public_id, 'amount' => $payment->amount, 'reason' => $data['reason'], 'void_date' => $data['void_date']]);
+
+            return $doc;
+        }, 3);
+    }
+
+    private function paid(SalesDocument $doc): BigDecimal
+    {
+        $paid = BigDecimal::zero();
+        foreach ($doc->payments()->whereNull('voided_at')->get() as $payment) {
+            $paid = $paid->plus($payment->amount);
+        }
+
+        return $paid;
     }
 
     private function number(DocumentKind $kind): string

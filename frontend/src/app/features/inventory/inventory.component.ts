@@ -148,6 +148,7 @@ export class InventoryComponent implements OnInit {
   warehouses = signal<Master[]>([]); suppliers = signal<Master[]>([]); units = signal<Master[]>([]); categories = signal<Master[]>([]); stockProducts = signal<Product[]>([]); currencies = signal<string[]>([]);
   selected = signal<Document|null>(null); masterForm: Master|null = null; productForm: Product|null = null; draft: Draft|null = null; conversionId: string|null = null;
   private loadGeneration = 0;
+  private defaultCurrency = 'EUR';
   constructor(private api: ApiService, public locale: LocaleService) {}
   ngOnInit() { this.refresh(); }
   t(en: string, ar: string) { return this.locale.t(en, ar); }
@@ -191,7 +192,7 @@ export class InventoryComponent implements OnInit {
     this.all<Master>('categories',rows=>this.categories.set(rows.filter(r=>r.status==='active')));
     this.all<Master>('units',rows=>this.units.set(rows.filter(r=>r.status==='active')));
     this.all<Product>('products',rows=>this.stockProducts.set(rows.filter(r=>r.status==='active' && !!r.unit_id)));
-    this.api.get<{data:{currencies:{code:string}[]}}>('/reference-data').subscribe({next:r=>this.currencies.set(r.data.currencies.map(c=>c.code)),error:e=>this.fail(e)});
+    this.api.get<{data:{currencies:{code:string}[];defaults?:{currency_code:string}}}>('/reference-data').subscribe({next:r=>{this.currencies.set(r.data.currencies.map(c=>c.code));this.defaultCurrency=r.data.defaults?.currency_code||'EUR';},error:e=>this.fail(e)});
   }
   editMaster(row?: Master) { this.masterForm=row ? {...row} : {code:'',name:'',status:'active',address:'',email:'',phone:''}; }
   saveMaster() {
@@ -210,7 +211,7 @@ export class InventoryComponent implements OnInit {
   newDocument() {
     this.conversionId=null; this.error.set(''); this.message.set('');
     const now=new Date(); const date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-    this.draft={kind:'adjustment',warehouse_id:null,destination_id:null,supplier_id:null,source_id:null,currency_code:this.currencies().includes('EUR')?'EUR':this.currencies()[0]||null,document_date:date,notes:'',lines:[this.emptyLine()],idempotency_key:crypto.randomUUID()};
+    this.draft={kind:'adjustment',warehouse_id:null,destination_id:null,supplier_id:null,source_id:null,currency_code:this.currencies().includes(this.defaultCurrency)?this.defaultCurrency:this.currencies()[0]||null,document_date:date,notes:'',lines:[this.emptyLine()],idempotency_key:crypto.randomUUID()};
   }
   changeKind() { if(this.draft){this.draft.idempotency_key=crypto.randomUUID();this.draft.source_id=null;} }
   saveDocument() {

@@ -100,4 +100,9 @@ describe('Sales workflow', () => {
     expect(requests.length).toBe(1);
     requests[0].error(new ProgressEvent('network error'));
   });
+  it('submits a reasoned correction once and replaces the displayed invoice balance',()=>{
+    component.voidPaymentId='payment-1';component.voidReason='Duplicate entry';component.voidPayment(invoice);component.voidPayment(invoice);
+    const req=http.expectOne(r=>r.url.endsWith('/invoice-1/payments/payment-1/void'));expect(req.request.body.reason).toBe('Duplicate entry');req.flush({data:{...invoice,balance:'214.2'}});
+    http.expectOne(r=>r.url.includes('/sales/documents?')).flush({data:[],meta:{current_page:1,last_page:1,total:0}});expect(component.voidPaymentId).toBe('');expect(component.selected()?.balance).toBe('214.2');
+  });
 });

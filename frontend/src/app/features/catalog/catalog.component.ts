@@ -336,9 +336,11 @@ export class CatalogComponent implements OnInit {
   });
 
   constructor(private readonly api: ApiService) {}
+  private defaultCurrency = 'EUR';
 
   ngOnInit(): void {
     this.load();
+    this.api.get<{data:{defaults?:{currency_code:string}}}>('/reference-data').subscribe({next:r=>{this.defaultCurrency=r.data.defaults?.currency_code||'EUR';if(!this.editingId() && this.form.controls.currency_code.pristine)this.form.controls.currency_code.setValue(this.defaultCurrency);},error:e=>this.errorMessage.set(this.message(e))});
   }
 
   load(page = 1): void {
@@ -502,7 +504,7 @@ export class CatalogComponent implements OnInit {
       name: '',
       description: '',
       price: 0,
-      currency_code: 'EUR',
+      currency_code: this.defaultCurrency,
       unit: '',
       status: 'active',
       taxable: false,

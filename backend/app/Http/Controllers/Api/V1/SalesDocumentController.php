@@ -69,6 +69,13 @@ final class SalesDocumentController extends Controller
         return $this->resource($workflow->pay($document, $data, $request));
     }
 
+    public function voidPayment(Request $request, string $document, string $payment, SalesWorkflow $workflow)
+    {
+        $data = $request->validate(['void_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'], 'reason' => ['required', 'string', 'max:500']]);
+
+        return $this->resource($workflow->voidPayment($document, $payment, $data, $request));
+    }
+
     public function pdf(Request $request, string $document)
     {
         $doc = $this->find($document);

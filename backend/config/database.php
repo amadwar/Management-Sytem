@@ -5,6 +5,11 @@ use Illuminate\Support\Str;
 return [
     'default' => env('DB_CONNECTION', 'pgsql'),
     'connections' => [
+        'pilot_restore' => [
+            'driver' => 'pgsql', 'host' => env('DB_HOST', '127.0.0.1'), 'port' => env('DB_PORT', '5432'),
+            'database' => env('PILOT_RESTORE_DATABASE', ''), 'username' => env('DB_USERNAME', 'business'), 'password' => env('DB_PASSWORD', ''),
+            'charset' => 'utf8', 'prefix' => '', 'search_path' => 'public', 'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
         'sqlite' => [
             'driver' => 'sqlite', 'database' => env('DB_DATABASE', ':memory:'),
             'prefix' => '', 'foreign_key_constraints' => true,
