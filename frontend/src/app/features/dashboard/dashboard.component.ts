@@ -21,6 +21,11 @@ import { LocaleService } from '../../core/i18n/locale.service';
     </div>
     <div class="grid">
       <article class="card">
+        <h2>{{ locale.t('Finance', 'المالية', 'Finanzen') }}</h2>
+        <p>{{ locale.t('Accounts, expenses, collections and financial reports.', 'الحسابات والمصروفات والتحصيلات والتقارير المالية.', 'Konten, Ausgaben, Zahlungseingänge und Finanzberichte.') }}</p>
+        <a routerLink="/finance">{{ locale.t('Open finance →', 'إدارة المالية ←', 'Finanzen öffnen →') }}</a>
+      </article>
+      <article class="card">
         <h2>{{ t('Inventory & purchasing', 'المخزون والمشتريات') }}</h2>
         <p>{{ t('Stock balances, transfers, stocktakes, suppliers and purchase orders.', 'أرصدة المخزون والنقل والجرد والموردون وطلبات الشراء.') }}</p>
         <a routerLink="/inventory">{{ t('Open inventory →', 'إدارة المخزون ←') }}</a>
@@ -114,6 +119,6 @@ import { LocaleService } from '../../core/i18n/locale.service';
 export class DashboardComponent {
   constructor(public locale: LocaleService) {}
   t(en: string, ar: string) {
-    return this.locale.locale() === 'ar' ? ar : en;
+    return this.locale.t(en, ar);
   }
 }

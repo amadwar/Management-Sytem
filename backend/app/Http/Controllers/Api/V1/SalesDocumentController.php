@@ -73,7 +73,8 @@ final class SalesDocumentController extends Controller
     {
         $doc = $this->find($document);
         $data = $this->resource($doc)->resolve($request);
-        $locale = $request->query('locale') === 'ar' ? 'ar' : 'en';
+        $request->validate(['locale' => ['sometimes', Rule::in(['ar', 'en', 'de'])]]);
+        $locale = $request->query('locale', 'en');
         $pdf = new Mpdf(['tempDir' => storage_path('app/mpdf'), 'mode' => 'utf-8', 'format' => 'A4', 'default_font' => 'dejavusans', 'margin_top' => 16, 'margin_bottom' => 18]);
         $pdf->autoScriptToLang = true;
         $pdf->autoLangToFont = true;

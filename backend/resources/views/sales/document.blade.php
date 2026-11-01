@@ -10,18 +10,20 @@ th { background: #173f5f; color: white; font-size: 9pt; } td, th { padding: 8pt 
 <body>
 @php
 $ar = $locale === 'ar';
-$t = fn($en, $arabic) => $ar ? $arabic : $en;
-$format = function($n, $precision) {
+$german = ['Quotation'=>'Angebot','Sales order'=>'Auftrag','Invoice'=>'Rechnung','DRAFT — not issued'=>'ENTWURF — nicht ausgestellt','Issue date'=>'Ausstellungsdatum','Due / expiry date'=>'Fälligkeits- / Ablaufdatum','From'=>'Von','Tax number'=>'Steuernummer','Customer'=>'Kunde','Description'=>'Beschreibung','Qty'=>'Menge','Price'=>'Preis','Discount %'=>'Rabatt %','Tax %'=>'Steuer %','Total'=>'Gesamt','Subtotal'=>'Zwischensumme','Discount'=>'Rabatt','Tax'=>'Steuer','Paid'=>'Bezahlt','Balance due'=>'Offener Betrag','Notes / terms'=>'Hinweise / Bedingungen'];
+$t = fn($en, $arabic) => $ar ? $arabic : ($locale === 'de' ? ($german[$en] ?? $en) : $en);
+$format = function($n, $precision) use ($locale) {
     $decimal = \Brick\Math\BigDecimal::of((string) $n)->toScale($precision, \Brick\Math\RoundingMode::HalfUp);
     [$whole, $fraction] = array_pad(explode('.', (string) $decimal), 2, '');
-    return preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', $whole).($precision ? '.'.$fraction : '');
+    return preg_replace('/\B(?=(\d{3})+(?!\d))/', $locale === 'de' ? '.' : ',', $whole).($precision ? ($locale === 'de' ? ',' : '.').$fraction : '');
 };
 $money = fn($n) => $format($n, $data['currency_precision']);
 $statusLabels = ['draft'=>'مسودة','sent'=>'مرسل','accepted'=>'مقبول','rejected'=>'مرفوض','confirmed'=>'مؤكد','fulfilled'=>'منفذ','issued'=>'صادرة','partially_paid'=>'مدفوعة جزئياً','paid'=>'مدفوعة','cancelled'=>'ملغى'];
+$germanStatus = ['draft'=>'Entwurf','sent'=>'Versendet','accepted'=>'Angenommen','rejected'=>'Abgelehnt','confirmed'=>'Bestätigt','fulfilled'=>'Erfüllt','issued'=>'Ausgestellt','partially_paid'=>'Teilweise bezahlt','paid'=>'Bezahlt','cancelled'=>'Storniert'];
 $title = ['quote' => $t('Quotation', 'عرض سعر'), 'order' => $t('Sales order', 'أمر بيع'), 'invoice' => $t('Invoice', 'فاتورة')][$data['kind']];
 @endphp
 <h1>{{ $title }}</h1>
-<p><strong dir="ltr">{{ $data['number'] }}</strong> | {{ $ar ? ($statusLabels[$data['status']] ?? $data['status']) : str_replace('_', ' ', $data['status']) }}</p>
+<p><strong dir="ltr">{{ $data['number'] }}</strong> | {{ $ar ? ($statusLabels[$data['status']] ?? $data['status']) : ($locale === 'de' ? ($germanStatus[$data['status']] ?? $data['status']) : str_replace('_', ' ', $data['status'])) }}</p>
 @if ($data['status'] === 'draft')<p style="color:#b45309">{{ $t('DRAFT — not issued', 'مسودة — غير صادرة') }}</p>@endif
 <p class="meta">{{ $t('Issue date', 'تاريخ الإصدار') }}: {{ $data['issue_date'] }}
 @if($data['due_date']) | {{ $t('Due / expiry date', 'تاريخ الاستحقاق / الصلاحية') }}: {{ $data['due_date'] }} @endif</p>

@@ -13,6 +13,7 @@ final class AuthorizationSeeder extends Seeder
     public function run(): void
     {
         $groups = [
+            'finance' => ['finance.view', 'finance.manage', 'finance.post', 'finance.reconcile', 'finance.close'],
             'inventory' => ['inventory.view', 'inventory.manage', 'purchasing.manage', 'purchasing.approve'],
             'organization' => ['organization.view', 'organization.update'],
             'branches' => ['branches.view', 'branches.create', 'branches.update', 'branches.delete'],

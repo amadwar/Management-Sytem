@@ -3,6 +3,31 @@
   color: #17212b;
   background: #f5f7fa;
 }
+.finance-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 20px 0; }
+.finance-filters label, .finance-editor > label { display: grid; gap: 7px; flex: 1 1 160px; }
+.finance-filters input, .finance-filters select, .finance-editor input, .finance-editor select { max-width: 100%; padding: 10px; border: 1px solid #ccd4de; border-radius: 7px; font: inherit; }
+.finance-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 14px; margin-block: 20px; }
+.finance-metrics strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.finance-editor { margin-block: 20px; }
+.finance-lines { display: grid; grid-template-columns: minmax(160px,2fr) minmax(80px,1fr) minmax(80px,1fr) 40px; gap: 12px; align-items: end; margin-block: 12px; }
+.finance-lines label { display: grid; gap: 7px; min-width: 0; }
+.finance-source { border-top: 1px solid #e4e8ee; padding-block: 18px; }
+.finance-payment { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-block: 10px; padding-inline-start: 20px; }
+.finance-link { background: transparent; color: #173f5f; border: 0; text-align: start; text-decoration: underline; padding: 0; }
+.table-wrap { overflow-x: auto; }
+.finance-editor small, td small { display: block; color: #526579; margin-block-start: 5px; }
+.sidebar select { padding: 10px; border-radius: 7px; font: inherit; }
+app-finance { display: block; font-family: Arial, sans-serif; line-height: 1.5; }
+app-finance button { font: inherit; padding: 9px 14px; border: 1px solid #ccd4de; border-radius: 8px; background: #fff; color: #173f5f; cursor: pointer; }
+app-finance button:hover:not(:disabled) { background: #eaf1f6; }
+app-finance button.primary { background: #173f5f; color: #fff; border-color: #173f5f; }
+app-finance button:disabled { opacity: .55; cursor: default; }
+app-finance :is(button,input,select):focus-visible { outline: 3px solid #3982b2; outline-offset: 2px; }
+app-finance .inventory-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 10px; }
+app-finance .finance-link { padding: 0; background: transparent; border: 0; text-decoration: underline; }
+app-finance .form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 16px; }
+app-finance bdi { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 650px) { .finance-lines { grid-template-columns: 1fr 1fr; } .finance-lines label:first-child { grid-column: 1 / -1; } }
 * {
   box-sizing: border-box;
 }

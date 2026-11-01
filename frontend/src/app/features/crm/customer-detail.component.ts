@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,19 +11,19 @@ interface Note { id:string; body:string; user?:string; created_at:string }
 interface Activity { id:string; type:string; subject:string; description?:string; occurred_at:string; user?:string }
 
 @Component({
-  selector:'app-crm-customer-detail', imports:[ReactiveFormsModule],
+  selector:'app-crm-customer-detail', imports: [TranslatePipe,ReactiveFormsModule],
   template:`
-  <div class="page-head"><div><h1>{{customer()?.name || 'Customer'}}</h1><p>Customer profile, contacts and relationship history.</p></div></div>
+  <div class="page-head"><div><h1>{{customer()?.name || ('Customer' | translate)}}</h1><p>{{ "Customer profile, contacts and relationship history." | translate }}</p></div></div>
   @if(errorMessage()){<div class="error">{{errorMessage()}}</div>}
   @if(successMessage()){<div class="success">{{successMessage()}}</div>}
   @if(customer(); as c){
     <div class="grid detail-cards">
-      <div class="card"><h3>Profile</h3><div class="detail-grid"><div><span>Type</span><strong>{{c.type}}</strong></div><div><span>Status</span><strong>{{c.status}}</strong></div><div><span>Email</span><strong>{{c.email||'-'}}</strong></div><div><span>Phone</span><strong>{{c.phone||'-'}}</strong></div></div><p>{{c.description||''}}</p></div>
-      <div class="card"><h3>Contacts</h3>@for(contact of c.contacts;track contact.id){<div class="list-row"><div><strong>{{contact.name}}</strong><small>{{contact.job_title||''}} · {{contact.email||contact.phone||''}}</small></div>@if(contact.is_primary){<span class="badge">Primary</span>}</div>}@empty{<p>No contacts yet.</p>}
-        <form class="inline-form" [formGroup]="contactForm" (ngSubmit)="addContact()"><input formControlName="name" placeholder="Contact name"><input formControlName="email" placeholder="Email"><input formControlName="phone" placeholder="Phone"><button>Add contact</button></form>
+      <div class="card"><h3>{{ "Profile" | translate }}</h3><div class="detail-grid"><div><span>{{ "Type" | translate }}</span><strong>{{ c.type | translate }}</strong></div><div><span>{{ "Status" | translate }}</span><strong>{{ c.status | translate }}</strong></div><div><span>{{ "Email" | translate }}</span><strong>{{c.email||'-'}}</strong></div><div><span>{{ "Phone" | translate }}</span><strong>{{c.phone||'-'}}</strong></div></div><p>{{c.description||''}}</p></div>
+      <div class="card"><h3>{{ "Contacts" | translate }}</h3>@for(contact of c.contacts;track contact.id){<div class="list-row"><div><strong>{{contact.name}}</strong><small>{{contact.job_title||''}} · {{contact.email||contact.phone||''}}</small></div>@if(contact.is_primary){<span class="badge">{{ "Primary" | translate }}</span>}</div>}@empty{<p>{{ "No contacts yet." | translate }}</p>}
+        <form class="inline-form" [formGroup]="contactForm" (ngSubmit)="addContact()"><input formControlName="name" placeholder="Contact name"><input formControlName="email" placeholder="Email"><input formControlName="phone" placeholder="Phone"><button>{{ "Add contact" | translate }}</button></form>
       </div>
-      <div class="card"><h3>Notes</h3>@for(note of notes();track note.id){<div class="timeline-item"><strong>{{note.user||'User'}}</strong><small>{{note.created_at}}</small><p>{{note.body}}</p></div>}@empty{<p>No notes yet.</p>}<form class="inline-form" [formGroup]="noteForm" (ngSubmit)="addNote()"><textarea formControlName="body" rows="3" placeholder="Write a note"></textarea><button>Add note</button></form></div>
-      <div class="card"><h3>Activities</h3>@for(activity of activities();track activity.id){<div class="timeline-item"><strong>{{activity.type}} · {{activity.subject}}</strong><small>{{activity.occurred_at}}</small><p>{{activity.description||''}}</p></div>}@empty{<p>No activities yet.</p>}<form class="inline-form" [formGroup]="activityForm" (ngSubmit)="addActivity()"><select formControlName="type"><option value="call">Call</option><option value="email">Email</option><option value="meeting">Meeting</option><option value="task">Task</option><option value="other">Other</option></select><input formControlName="subject" placeholder="Subject"><input formControlName="occurred_at" type="datetime-local"><textarea formControlName="description" placeholder="Description"></textarea><button>Add activity</button></form></div>
+      <div class="card"><h3>{{ "Notes" | translate }}</h3>@for(note of notes();track note.id){<div class="timeline-item"><strong>{{note.user||('User' | translate)}}</strong><small>{{note.created_at}}</small><p>{{note.body}}</p></div>}@empty{<p>{{ "No notes yet." | translate }}</p>}<form class="inline-form" [formGroup]="noteForm" (ngSubmit)="addNote()"><textarea formControlName="body" rows="3" placeholder="Write a note"></textarea><button>{{ "Add note" | translate }}</button></form></div>
+      <div class="card"><h3>{{ "Activities" | translate }}</h3>@for(activity of activities();track activity.id){<div class="timeline-item"><strong>{{ activity.type | translate }} · {{activity.subject}}</strong><small>{{activity.occurred_at}}</small><p>{{activity.description||''}}</p></div>}@empty{<p>{{ "No activities yet." | translate }}</p>}<form class="inline-form" [formGroup]="activityForm" (ngSubmit)="addActivity()"><select formControlName="type"><option value="call">{{ "Call" | translate }}</option><option value="email">{{ "Email" | translate }}</option><option value="meeting">{{ "Meeting" | translate }}</option><option value="task">{{ "Task" | translate }}</option><option value="other">{{ "Other" | translate }}</option></select><input formControlName="subject" placeholder="Subject"><input formControlName="occurred_at" type="datetime-local"><textarea formControlName="description" placeholder="Description"></textarea><button>{{ "Add activity" | translate }}</button></form></div>
     </div>
   }`, changeDetection:ChangeDetectionStrategy.OnPush
 })

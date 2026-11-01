@@ -398,7 +398,7 @@ export class CrmWorkspaceComponent implements OnInit {
     public locale: LocaleService,
   ) {}
   t(en: string, ar: string) {
-    return this.locale.locale() === 'ar' ? ar : en;
+    return this.locale.t(en, ar);
   }
   title() {
     return this.mode === 'opportunities'
@@ -435,9 +435,7 @@ export class CrmWorkspaceComponent implements OnInit {
       contacted: 'تم التواصل',
       converted: 'محوّل',
     };
-    return this.locale.locale() === 'ar'
-      ? labels[v] || v
-      : v.replaceAll('_', ' ');
+    return this.locale.t(v.replaceAll('_', ' '), labels[v] || v);
   }
   ngOnInit() {
     this.route.data.subscribe((data) => {

@@ -13,86 +13,84 @@ import { LocaleService } from '../core/i18n/locale.service';
 
         <nav>
           <a routerLink="/dashboard">
-            {{ locale.locale() === 'ar' ? 'لوحة البداية' : 'Dashboard' }}
+            {{ locale.t('Dashboard', 'لوحة البداية') }}
           </a>
 
           <a routerLink="/organization">
-            {{ locale.locale() === 'ar' ? 'الشركة' : 'Organization' }}
+            {{ locale.t('Organization', 'الشركة') }}
           </a>
 
           <a routerLink="/branches">
-            {{ locale.locale() === 'ar' ? 'الفروع' : 'Branches' }}
+            {{ locale.t('Branches', 'الفروع') }}
           </a>
 
           <a routerLink="/users">
-            {{ locale.locale() === 'ar' ? 'المستخدمون' : 'Users' }}
+            {{ locale.t('Users', 'المستخدمون') }}
           </a>
 
           <a routerLink="/roles">
-            {{ locale.locale() === 'ar' ? 'الأدوار' : 'Roles' }}
+            {{ locale.t('Roles', 'الأدوار') }}
           </a>
 
           <a routerLink="/modules">
-            {{ locale.locale() === 'ar' ? 'الوحدات' : 'Modules' }}
+            {{ locale.t('Modules', 'الوحدات') }}
           </a>
 
           <a routerLink="/settings">
-            {{ locale.locale() === 'ar' ? 'الإعدادات' : 'Settings' }}
+            {{ locale.t('Settings', 'الإعدادات') }}
           </a>
 
           <a routerLink="/audit">
-            {{ locale.locale() === 'ar' ? 'سجل العمليات' : 'Audit Log' }}
+            {{ locale.t('Audit Log', 'سجل العمليات') }}
           </a>
 
           <div class="nav-section">
-            {{ locale.locale() === 'ar' ? 'الكتالوج' : 'Catalog' }}
+            {{ locale.t('Catalog', 'الكتالوج') }}
           </div>
 
           <a routerLink="/catalog">
             {{
-              locale.locale() === 'ar'
-                ? 'المنتجات والخدمات'
-                : 'Products & Services'
+              locale.t('Products & Services', 'المنتجات والخدمات')
             }}
           </a>
 
           <div class="nav-section">CRM</div>
 
           <a routerLink="/crm/customers">
-            {{ locale.locale() === 'ar' ? 'العملاء' : 'Customers' }}
+            {{ locale.t('Customers', 'العملاء') }}
           </a>
 
           <a routerLink="/crm/leads">
-            {{ locale.locale() === 'ar' ? 'العملاء المحتملون' : 'Leads' }}
+            {{ locale.t('Leads', 'العملاء المحتملون') }}
           </a>
           <a routerLink="/crm/opportunities">{{
-            locale.locale() === 'ar' ? 'الفرص التجارية' : 'Opportunities'
+            locale.t('Opportunities', 'الفرص التجارية')
           }}</a
           ><a routerLink="/crm/tickets">{{
-            locale.locale() === 'ar'
-              ? 'التذاكر والشكاوى'
-              : 'Tickets & complaints'
+            locale.t('Tickets & complaints', 'التذاكر والشكاوى')
           }}</a
           ><a routerLink="/crm/reports">{{
-            locale.locale() === 'ar' ? 'التقارير والاستيراد' : 'Reports & data'
+            locale.t('Reports & data', 'التقارير والاستيراد')
           }}</a>
           <div class="nav-section">
-            {{ locale.locale() === 'ar' ? 'المبيعات' : 'Sales' }}
+            {{ locale.t('Sales', 'المبيعات') }}
           </div>
           <a routerLink="/sales">{{
-            locale.locale() === 'ar' ? 'المبيعات والفواتير' : 'Sales & invoices'
+            locale.t('Sales & invoices', 'المبيعات والفواتير')
           }}</a>
-          <div class="nav-section">{{ locale.locale() === 'ar' ? 'العمليات' : 'Operations' }}</div>
-          <a routerLink="/inventory">{{ locale.locale() === 'ar' ? 'المخزون والمشتريات' : 'Inventory & purchasing' }}</a>
+          <div class="nav-section">{{ locale.t('Operations', 'العمليات') }}</div>
+          <a routerLink="/finance">{{ locale.t('Finance', 'المالية', 'Finanzen') }}</a>
+          <a routerLink="/inventory">{{ locale.t('Inventory & purchasing', 'المخزون والمشتريات') }}</a>
         </nav>
 
         <div class="sidebar-actions">
-          <button (click)="locale.set(locale.locale() === 'ar' ? 'en' : 'ar')">
-            AR / EN
-          </button>
+          <label for="app-language">{{ locale.t('Language', 'اللغة', 'Sprache') }}</label>
+          <select id="app-language" [value]="locale.locale()" (change)="changeLanguage($event)">
+            <option value="ar">العربية</option><option value="en">English</option><option value="de">Deutsch</option>
+          </select>
 
           <button (click)="auth.logout().subscribe()">
-            {{ locale.locale() === 'ar' ? 'تسجيل الخروج' : 'Logout' }}
+            {{ locale.t('Logout', 'تسجيل الخروج') }}
           </button>
         </div>
       </aside>
@@ -113,6 +111,10 @@ import { LocaleService } from '../core/i18n/locale.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShellComponent implements OnInit {
+  changeLanguage(event: Event) {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value === 'ar' || value === 'en' || value === 'de') this.locale.set(value);
+  }
   constructor(
     public auth: AuthService,
     public locale: LocaleService,

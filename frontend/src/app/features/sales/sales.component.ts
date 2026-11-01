@@ -631,7 +631,7 @@ export class SalesComponent implements OnInit {
     public locale: LocaleService,
   ) {}
   t(en: string, ar: string) {
-    return this.locale.locale() === 'ar' ? ar : en;
+    return this.locale.t(en, ar);
   }
   label(v: string) {
     const labels: Record<string, string> = {
@@ -659,9 +659,7 @@ export class SalesComponent implements OnInit {
       created_from: 'إنشاء من مستند',
       payment_recorded: 'تسجيل دفعة',
     };
-    return this.locale.locale() === 'ar'
-      ? labels[v] || v
-      : v.replaceAll('_', ' ');
+    return this.locale.t(v.replaceAll('_', ' '), labels[v] || v);
   }
   ngOnInit() {
     this.load();

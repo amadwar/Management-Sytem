@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,10 +16,10 @@ interface ModuleRow {
 }
 
 @Component({
-  selector: 'app-modules',
+  selector: 'app-modules', imports: [TranslatePipe],
   template: `
-    <h1>Modules</h1>
-    <p>Enable business capabilities per tenant.</p>
+    <h1>{{ "Modules" | translate }}</h1>
+    <p>{{ "Enable business capabilities per tenant." | translate }}</p>
 
     @if (errorMessage()) {
       <div class="alert alert-error">
@@ -36,17 +37,17 @@ interface ModuleRow {
       @for (module of modules(); track module.code) {
         <article class="card">
           <div class="module-title">
-            <h3>{{ module.name }}</h3>
+            <h3>{{ module.name  | translate }}</h3>
 
             <span class="badge">
-              {{ module.enabled ? 'Enabled' : 'Disabled' }}
+              {{ module.enabled ? ('Enabled' | translate) : ('Disabled' | translate) }}
             </span>
           </div>
 
-          <p>{{ module.description }}</p>
+          <p>{{ module.description | translate }}</p>
 
           <small>
-            {{ module.is_core ? 'Core module' : 'Optional module' }}
+            {{ module.is_core ? ('Core module' | translate) : ('Optional module' | translate) }}
           </small>
 
           <div style="margin-top: 1rem;">
@@ -55,8 +56,7 @@ interface ModuleRow {
                 type="button"
                 disabled
               >
-                Core module
-              </button>
+                {{ "Core module" | translate }}</button>
             } @else {
               <button
                 type="button"
@@ -65,9 +65,8 @@ interface ModuleRow {
                 (click)="toggleModule(module)"
               >
                 @if (loadingCode() === module.code) {
-                  Saving...
-                } @else {
-                  {{ module.enabled ? 'Disable' : 'Enable' }}
+                  {{ "Saving..." | translate }}} @else {
+                  {{ module.enabled ? ('Disable' | translate) : ('Enable' | translate) }}
                 }
               </button>
             }

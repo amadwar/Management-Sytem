@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Crm\NoteController as CrmNoteController;
 use App\Http\Controllers\Api\V1\Crm\TagController as CrmTagController;
 use App\Http\Controllers\Api\V1\Crm\WorkspaceController;
 use App\Http\Controllers\Api\V1\InventoryController;
+use App\Http\Controllers\Api\V1\FinanceController;
 use App\Http\Controllers\Api\V1\ModuleController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PermissionController;
@@ -77,6 +78,24 @@ Route::prefix('v1')->group(function (): void {
         'tenant.user',
         'tenant.resolve',
     ])->group(function (): void {
+        Route::prefix('finance')->middleware(['module:finance', 'permission:finance.view'])->group(function (): void {
+            $controller = FinanceController::class;
+            Route::get('accounts', [$controller, 'accounts']);
+            Route::post('setup', [$controller, 'setup'])->middleware('permission:finance.manage');
+            Route::post('accounts', [$controller, 'saveAccount'])->middleware('permission:finance.manage');
+            Route::put('accounts/{account}', [$controller, 'saveAccount'])->middleware('permission:finance.manage');
+            Route::get('entries', [$controller, 'entries']);
+            Route::get('entries/{entry}', [$controller, 'show']);
+            Route::post('entries', [$controller, 'store'])->middleware('permission:finance.manage');
+            Route::post('entries/{entry}/status', [$controller, 'transition'])->middleware('permission:finance.post');
+            Route::post('entries/{entry}/reverse', [$controller, 'reverse'])->middleware('permission:finance.post');
+            Route::get('sources', [$controller, 'sources']);
+            Route::post('sources/{kind}/{source}', [$controller, 'book'])->whereIn('kind', ['invoice', 'payment'])->middleware('permission:finance.post');
+            Route::get('report', [$controller, 'report']);
+            Route::get('accounts/{account}/ledger', [$controller, 'ledger']);
+            Route::put('lines/{line}/reconciliation', [$controller, 'reconcile'])->middleware('permission:finance.reconcile');
+            Route::post('period/close', [$controller, 'close'])->middleware('permission:finance.close');
+        });
         Route::prefix('inventory')->middleware(['module:inventory', 'permission:inventory.view'])->group(function (): void {
             $controller = InventoryController::class;
             Route::get('products', [$controller, 'products']);

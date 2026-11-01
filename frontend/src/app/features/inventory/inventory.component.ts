@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
@@ -17,7 +18,7 @@ interface Movement { id: string; name: string; warehouse_name: string; number: s
 
 @Component({
   selector: 'app-inventory',
-  imports: [FormsModule, DecimalPipe, DatePipe],
+  imports: [TranslatePipe,FormsModule, DecimalPipe, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-head"><div><p class="eyebrow">MDR · {{ t('Operations', 'العمليات') }}</p><h1>{{ t('Inventory & purchasing', 'المخزون والمشتريات') }}</h1></div>
@@ -120,7 +121,7 @@ interface Movement { id: string; name: string; warehouse_name: string; number: s
       @if (mode === 'balances') { <thead><tr><th>{{ t('Warehouse', 'المستودع') }}</th><th>{{ t('Product', 'المنتج') }}</th><th>{{ t('On hand', 'المتاح') }}</th><th>{{ t('Minimum', 'الحد الأدنى') }}</th></tr></thead><tbody>@for (r of balances(); track r.warehouse_id+r.catalog_item_id) { <tr><td>{{ r.warehouse_name }}</td><td>{{ r.name }} <small>{{ r.sku }}</small></td><td [class.low-stock]="belowMinimum(r)">{{ r.quantity | number:'1.0-4' }} {{ r.unit }} @if (belowMinimum(r)) { <strong> · {{ t('Low stock', 'مخزون منخفض') }}</strong> }</td><td>{{ r.minimum_quantity | number:'1.0-4' }}</td></tr> }</tbody> }
       @if (mode === 'movements') { <thead><tr><th>{{ t('Date', 'التاريخ') }}</th><th>{{ t('Document', 'المستند') }}</th><th>{{ t('Warehouse / product', 'المستودع / المنتج') }}</th><th>{{ t('Change', 'التغيير') }}</th><th>{{ t('Balance after', 'الرصيد بعد') }}</th></tr></thead><tbody>@for (r of movements(); track r.id) { <tr><td>{{ r.created_at | date:'short' }}</td><td><button (click)="open(r.document_id)">{{ r.number }}</button><small>{{ label(r.reason) }}</small></td><td>{{ r.warehouse_name }} · {{ r.name }}</td><td>{{ r.quantity_delta | number:'1.0-4' }}</td><td>{{ r.quantity_after | number:'1.0-4' }}</td></tr> }</tbody> }
       @if (mode === 'documents') { <thead><tr><th>{{ t('Document', 'المستند') }}</th><th>{{ t('Type', 'النوع') }}</th><th>{{ t('Status', 'الحالة') }}</th><th>{{ t('Date', 'التاريخ') }}</th><th>{{ t('Supplier / warehouse', 'المورد / المستودع') }}</th></tr></thead><tbody>@for (d of documents(); track d.id) { <tr><td><button (click)="open(d.id)">{{ d.number }}</button></td><td>{{ label(d.kind) }}</td><td>{{ label(d.status) }}</td><td>{{ d.document_date }}</td><td>{{ d.supplier?.name || d.warehouse_name || '—' }}</td></tr> }</tbody> }
-      @if (mode === 'products') { <thead><tr><th>{{ t('Product', 'المنتج') }}</th><th>{{ t('Unit', 'الوحدة') }}</th><th>{{ t('Minimum', 'الحد الأدنى') }}</th><th>{{ t('Identifiers', 'الرموز') }}</th><th></th></tr></thead><tbody>@for (p of products(); track p.id) { <tr><td>{{ p.name }} <small>{{ p.sku }}</small></td><td>{{ p.unit_id ? p.unit : t('Setup required', 'يلزم الإعداد') }}</td><td>{{ p.minimum_quantity }}</td><td>@for (c of p.identifiers; track c.value) { <small>{{ c.type }}: {{ c.value }}</small> }</td><td><button (click)="editProduct(p)">{{ t('Configure', 'إعداد') }}</button></td></tr> }</tbody> }
+      @if (mode === 'products') { <thead><tr><th>{{ t('Product', 'المنتج') }}</th><th>{{ t('Unit', 'الوحدة') }}</th><th>{{ t('Minimum', 'الحد الأدنى') }}</th><th>{{ t('Identifiers', 'الرموز') }}</th><th></th></tr></thead><tbody>@for (p of products(); track p.id) { <tr><td>{{ p.name }} <small>{{ p.sku }}</small></td><td>{{ p.unit_id ? p.unit : t('Setup required', 'يلزم الإعداد') }}</td><td>{{ p.minimum_quantity }}</td><td>@for (c of p.identifiers; track c.value) { <small>{{ c.type  | translate }}: {{ c.value }}</small> }</td><td><button (click)="editProduct(p)">{{ t('Configure', 'إعداد') }}</button></td></tr> }</tbody> }
       @if (isMaster()) { <thead><tr><th>{{ t('Code', 'الرمز') }}</th><th>{{ t('Name', 'الاسم') }}</th><th>{{ t('Status', 'الحالة') }}</th><th></th></tr></thead><tbody>@for (r of masters(); track r.id) { <tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ label(r.status) }}</td><td><button (click)="editMaster(r)">{{ t('Edit', 'تعديل') }}</button></td></tr> }</tbody> }
     </table>
     @if (!loading() && total() === 0) { <p class="inventory-empty">{{ t('No records found. Start with units, warehouses, suppliers and product setup.', 'لا توجد سجلات. ابدأ بإعداد الوحدات والمستودعات والموردين والمنتجات.') }}</p> }
@@ -149,7 +150,7 @@ export class InventoryComponent implements OnInit {
   private loadGeneration = 0;
   constructor(private api: ApiService, public locale: LocaleService) {}
   ngOnInit() { this.refresh(); }
-  t(en: string, ar: string) { return this.locale.locale() === 'ar' ? ar : en; }
+  t(en: string, ar: string) { return this.locale.t(en, ar); }
   label(key: string): string {
     const labels: Record<string,[string,string]> = {
       balances:['Stock balances','أرصدة المخزون'],movements:['Movement history','حركة المخزون'],documents:['Documents','المستندات'],products:['Product setup','إعداد المنتجات'],warehouses:['Warehouses','المستودعات'],suppliers:['Suppliers','الموردون'],categories:['Categories','الفئات'],units:['Units','الوحدات'],

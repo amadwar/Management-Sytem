@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -25,11 +26,11 @@ interface Lead {
 }
 @Component({
   selector: 'app-crm-leads',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe,ReactiveFormsModule],
   template: ` <div class="page-head">
       <div>
-        <h1>CRM · Leads</h1>
-        <p>Track prospects and convert qualified leads into customers.</p>
+        <h1>{{ "CRM · Leads" | translate }}</h1>
+        <p>{{ "Track prospects and convert qualified leads into customers." | translate }}</p>
       </div>
     </div>
     @if (success()) {
@@ -40,46 +41,46 @@ interface Lead {
     }
     <div class="grid crm-grid">
       <form class="card form-card" [formGroup]="form" (ngSubmit)="create()">
-        <h3>{{ editingId ? 'Edit lead' : 'Create lead' }}</h3>
+        <h3>{{ editingId ? ('Edit lead' | translate) : ('Create lead' | translate) }}</h3>
         <label
-          >Name<input formControlName="name" />
+          >{{ "Name" | translate }}<input formControlName="name" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <small class="field-error">Name is required.</small>
+            <small class="field-error">{{ "Name is required." | translate }}</small>
           }</label
-        ><label>Company<input formControlName="company_name" /></label
-        ><label>Email<input type="email" formControlName="email" /></label
-        ><label>Phone<input formControlName="phone" /></label
+        ><label>{{ "Company" | translate }}<input formControlName="company_name" /></label
+        ><label>{{ "Email" | translate }}<input type="email" formControlName="email" /></label
+        ><label>{{ "Phone" | translate }}<input formControlName="phone" /></label
         ><label
-          >Stage<select formControlName="stage">
-            <option value="new">New</option>
-            <option value="contacted">Contacted</option>
-            <option value="qualified">Qualified</option>
-            <option value="proposal">Proposal</option>
-            <option value="won">Won</option>
-            <option value="lost">Lost</option>
+          >{{ "Stage" | translate }}<select formControlName="stage">
+            <option value="new">{{ "New" | translate }}</option>
+            <option value="contacted">{{ "Contacted" | translate }}</option>
+            <option value="qualified">{{ "Qualified" | translate }}</option>
+            <option value="proposal">{{ "Proposal" | translate }}</option>
+            <option value="won">{{ "Won" | translate }}</option>
+            <option value="lost">{{ "Lost" | translate }}</option>
           </select></label
-        ><label>Source<input formControlName="source" /></label
+        ><label>{{ "Source" | translate }}<input formControlName="source" /></label
         ><label
-          >Estimated value<input
+          >{{ "Estimated value" | translate }}<input
             type="number"
             min="0"
             formControlName="estimated_value" /></label
         ><label
-          >Currency<input
+          >{{ "Currency" | translate }}<input
             maxlength="3"
             formControlName="currency_code"
             placeholder="EUR" /></label
         ><button class="primary" [disabled]="submitting()">
           {{
             submitting()
-              ? 'Saving...'
+              ? ('Saving...' | translate)
               : editingId
-                ? 'Save changes'
-                : 'Create lead'
+                ? ('Save changes' | translate)
+                : ('Create lead' | translate)
           }}
         </button>
         @if (editingId) {
-          <button type="button" (click)="reset()">Cancel edit</button>
+          <button type="button" (click)="reset()">{{ "Cancel edit" | translate }}</button>
         }
       </form>
       <div class="card table-card">
@@ -87,19 +88,19 @@ interface Lead {
           <input [formControl]="search" placeholder="Search leads" /><select
             [formControl]="stageFilter"
           >
-            <option value="">All stages</option>
+            <option value="">{{ "All stages" | translate }}</option>
             @for (stage of stages; track stage) {
               <option [value]="stage">{{ stage }}</option>
             }</select
-          ><button (click)="load()">Search</button>
+          ><button (click)="load()">{{ "Search" | translate }}</button>
         </div>
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Company</th>
-              <th>Stage</th>
-              <th>Value</th>
+              <th>{{ "Name" | translate }}</th>
+              <th>{{ "Company" | translate }}</th>
+              <th>{{ "Stage" | translate }}</th>
+              <th>{{ "Value" | translate }}</th>
               <th></th>
             </tr>
           </thead>
@@ -117,27 +118,25 @@ interface Lead {
                 </td>
                 <td>
                   <button (click)="edit(lead)" [disabled]="submitting()">
-                    Edit
-                  </button>
+                    {{ "Edit" | translate }}</button>
                   @if (lead.stage !== 'won' && lead.stage !== 'lost') {
-                    <button (click)="convert(lead)">Convert</button>
+                    <button (click)="convert(lead)">{{ "Convert" | translate }}</button>
                   }
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="5">No leads yet.</td>
+                <td colspan="5">{{ "No leads yet." | translate }}</td>
               </tr>
             }
           </tbody>
         </table>
         <div class="pagination">
           <button (click)="load(page() - 1)" [disabled]="page() <= 1">
-            Previous</button
+            {{ "Previous" | translate }}</button
           ><span>{{ page() }} / {{ lastPage() }}</span
           ><button (click)="load(page() + 1)" [disabled]="page() >= lastPage()">
-            Next
-          </button>
+            {{ "Next" | translate }}</button>
         </div>
       </div>
     </div>`,

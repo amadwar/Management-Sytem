@@ -1,3 +1,5 @@
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { LanguageSwitcherComponent } from '../../core/i18n/language-switcher.component';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import {
   FormControl,
@@ -9,24 +11,25 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, LanguageSwitcherComponent, ReactiveFormsModule],
   template: `<main class="login-page">
     <form class="card login-card" [formGroup]="form" (ngSubmit)="submit()">
       <h1>MDR Business Platform</h1>
-      <p>Sign in to your company workspace.</p>
+      <app-language-switcher />
+      <p>{{ "Sign in to your company workspace." | translate }}</p>
       <label
-        >Workspace<input
+        >{{ "Workspace" | translate }}<input
           formControlName="workspace"
           placeholder="acme" /></label
-      ><label>Email<input formControlName="email" type="email" /></label
+      ><label>{{ "Email" | translate }}<input formControlName="email" type="email" /></label
       ><label
-        >Password<input formControlName="password" type="password"
+        >{{ "Password" | translate }}<input formControlName="password" type="password"
       /></label>
       @if (error()) {
-        <div class="error">{{ error() }}</div>
+        <div class="error">{{ error() | translate }}</div>
       }
       <button class="primary" [disabled]="form.invalid || loading()">
-        {{ loading() ? 'Signing in...' : 'Sign in' }}
+        {{ loading() ? ('Signing in...' | translate) : ('Sign in' | translate) }}
       </button>
     </form>
   </main>`,

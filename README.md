@@ -1,8 +1,8 @@
-# MDR Business Platform — Phases 1–4
+# MDR Business Platform — Phases 1–5
 
 Production-oriented SaaS core for a general business platform.
 
-The local business MVP includes CRM, Sales/Orders/Invoicing, Inventory and Purchasing. See [Phase 4 scope and API](docs/PHASE4_INVENTORY.md), [Phase 4 validation](docs/PHASE4_VALIDATION_REPORT.md), and the earlier [Phase 3 scope and API](docs/PHASE3_SALES.md).
+The local business MVP includes CRM, Sales/Orders/Invoicing, Inventory, Purchasing and Operational Finance. See [Phase 5 finance](docs/PHASE5_FINANCE.md), [current validation](docs/PHASE5_VALIDATION_REPORT.md), [commercial release work](docs/COMMERCIAL_READINESS.md), [Phase 4 scope and API](docs/PHASE4_INVENTORY.md), and [Phase 3 scope and API](docs/PHASE3_SALES.md).
 
 ## Added business capabilities
 - CRM customers, contacts, tags, notes, activities and leads
@@ -14,8 +14,13 @@ The local business MVP includes CRM, Sales/Orders/Invoicing, Inventory and Purch
 - Warehouses, stock balances, movements, stocktakes, transfers and minimum-stock filters
 - Suppliers, purchase requests, purchase orders and partial goods receipts
 - Product categories, structured stock units and barcode/QR identifiers
+- Currency-separated accounts, balanced journals, income/expense/commission drafts, sales ledger posting, trial balance and account statements
+- Audited statement matching, corrective reversals and irreversible period closing
+- Arabic, English and German UI labels and invoice PDFs; Arabic RTL
 
 Enable **CRM**, **Sales** and **Inventory** under Modules and grant the relevant permissions. Existing company owners receive the new permissions when `AuthorizationSeeder` is rerun. The inventory workspace is at `/inventory`.
+
+Enable **Finance** and grant its permissions to use `/finance`. Initialize accounts separately for each currency. This is an operational ledger, not a country-certified tax product or a payment provider.
 
 ## Stack
 - Laravel 13 / PHP 8.3+
@@ -83,6 +88,8 @@ npm start
 ```
 
 Open `http://localhost:4200`.
+
+For frontend development, serve the API on port **8001** (`php artisan serve --port=8001`). Angular proxies `/api` to `127.0.0.1:8001`. Production builds use the same-origin `/api/v1`; configure the web server to route `/api` to Laravel and other frontend routes to Angular. API URLs are no longer tied to the developer's computer. The local demo shortcut is `./scripts/start-preview.ps1`; it refuses ports owned by another project.
 
 ## Initial platform admin
 Configure before seeding:

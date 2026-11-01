@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,12 +41,12 @@ interface CatalogResponse {
 
 @Component({
   selector: 'app-catalog',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe,ReactiveFormsModule],
   template: `
     <div class="page-head">
       <div>
-        <h1>Products & Services</h1>
-        <p>Manage the products and services available in this workspace.</p>
+        <h1>{{ "Products & Services" | translate }}</h1>
+        <p>{{ "Manage the products and services available in this workspace." | translate }}</p>
       </div>
     </div>
 
@@ -64,23 +65,19 @@ interface CatalogResponse {
     <div class="grid crm-grid">
       <form class="card form-card" [formGroup]="form" (ngSubmit)="save()">
         <h3>
-          {{ editingId() ? 'Edit item' : 'Create item' }}
+          {{ editingId() ? ('Edit item' | translate) : ('Create item' | translate) }}
         </h3>
 
         <label>
-          Type
+          {{ "Type" | translate }}<select formControlName="type">
+            <option value="product">{{ "Product" | translate }}</option>
 
-          <select formControlName="type">
-            <option value="product">Product</option>
-
-            <option value="service">Service</option>
+            <option value="service">{{ "Service" | translate }}</option>
           </select>
         </label>
 
         <label>
-          Name
-
-          <input
+          {{ "Name" | translate }}<input
             formControlName="name"
             (blur)="form.controls.name.markAsTouched()"
           />
@@ -89,7 +86,7 @@ interface CatalogResponse {
             form.controls.name.touched &&
             form.controls.name.hasError('required')
           ) {
-            <small class="field-error"> Name is required. </small>
+            <small class="field-error"> {{ "Name is required." | translate }}</small>
           }
         </label>
 
@@ -100,21 +97,15 @@ interface CatalogResponse {
         </label>
 
         <label>
-          Description
-
-          <textarea formControlName="description" rows="4"></textarea>
+          {{ "Description" | translate }}<textarea formControlName="description" rows="4"></textarea>
         </label>
 
         <label>
-          Price
-
-          <input type="number" min="0" step="0.01" formControlName="price" />
+          {{ "Price" | translate }}<input type="number" min="0" step="0.01" formControlName="price" />
         </label>
 
         <label>
-          Currency
-
-          <select formControlName="currency_code">
+          {{ "Currency" | translate }}<select formControlName="currency_code">
             <option value="EUR">EUR</option>
 
             <option value="USD">USD</option>
@@ -128,40 +119,32 @@ interface CatalogResponse {
         </label>
 
         <label>
-          Unit
-
-          <input formControlName="unit" placeholder="piece, hour, kg..." />
+          {{ "Unit" | translate }}<input formControlName="unit" placeholder="piece, hour, kg..." />
         </label>
 
         <label>
-          Status
+          {{ "Status" | translate }}<select formControlName="status">
+            <option value="active">{{ "Active" | translate }}</option>
 
-          <select formControlName="status">
-            <option value="active">Active</option>
-
-            <option value="inactive">Inactive</option>
+            <option value="inactive">{{ "Inactive" | translate }}</option>
           </select>
         </label>
 
         <label>
           <input type="checkbox" formControlName="taxable" />
 
-          Taxable
-        </label>
+          {{ "Taxable" | translate }}</label>
 
         <div class="form-actions">
           <button class="primary" type="submit" [disabled]="submitting()">
             @if (submitting()) {
-              Saving...
-            } @else if (editingId()) {
-              Update item
-            } @else {
-              Create item
-            }
+              {{ "Saving..." | translate }}} @else if (editingId()) {
+              {{ "Update item" | translate }}} @else {
+              {{ "Create item" | translate }}}
           </button>
 
           @if (editingId()) {
-            <button type="button" (click)="cancelEdit()">Cancel</button>
+            <button type="button" (click)="cancelEdit()">{{ "Cancel" | translate }}</button>
           }
         </div>
       </form>
@@ -171,39 +154,39 @@ interface CatalogResponse {
           <input [formControl]="search" placeholder="Search name or SKU" />
 
           <select [formControl]="typeFilter">
-            <option value="">All types</option>
+            <option value="">{{ "All types" | translate }}</option>
 
-            <option value="product">Products</option>
+            <option value="product">{{ "Products" | translate }}</option>
 
-            <option value="service">Services</option>
+            <option value="service">{{ "Services" | translate }}</option>
           </select>
 
           <select [formControl]="statusFilter">
-            <option value="">All statuses</option>
+            <option value="">{{ "All statuses" | translate }}</option>
 
-            <option value="active">Active</option>
+            <option value="active">{{ "Active" | translate }}</option>
 
-            <option value="inactive">Inactive</option>
+            <option value="inactive">{{ "Inactive" | translate }}</option>
           </select>
 
-          <button (click)="load()">Search</button>
+          <button (click)="load()">{{ "Search" | translate }}</button>
         </div>
 
         <div class="card table-card">
           @if (loading()) {
-            <p>Loading catalog...</p>
+            <p>{{ "Loading catalog..." | translate }}</p>
           } @else {
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Type</th>
+                  <th>{{ "Name" | translate }}</th>
+                  <th>{{ "Type" | translate }}</th>
                   <th>SKU</th>
-                  <th>Price</th>
-                  <th>Unit</th>
-                  <th>Status</th>
-                  <th>Tax</th>
-                  <th>Actions</th>
+                  <th>{{ "Price" | translate }}</th>
+                  <th>{{ "Unit" | translate }}</th>
+                  <th>{{ "Status" | translate }}</th>
+                  <th>{{ "Tax" | translate }}</th>
+                  <th>{{ "Actions" | translate }}</th>
                 </tr>
               </thead>
 
@@ -218,7 +201,7 @@ interface CatalogResponse {
 
                     <td>
                       <span class="badge">
-                        {{ item.type }}
+                        {{ item.type  | translate }}
                       </span>
                     </td>
 
@@ -237,25 +220,24 @@ interface CatalogResponse {
 
                     <td>
                       <span class="badge">
-                        {{ item.status }}
+                        {{ item.status  | translate }}
                       </span>
                     </td>
 
                     <td>
-                      {{ item.taxable ? 'Yes' : 'No' }}
+                      {{ item.taxable ? ('Yes' | translate) : ('No' | translate) }}
                     </td>
 
                     <td>
-                      <button type="button" (click)="edit(item)">Edit</button>
+                      <button type="button" (click)="edit(item)">{{ "Edit" | translate }}</button>
 
                       <button type="button" (click)="remove(item)">
-                        Delete
-                      </button>
+                        {{ "Delete" | translate }}</button>
                     </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="8">No products or services found.</td>
+                    <td colspan="8">{{ "No products or services found." | translate }}</td>
                   </tr>
                 }
               </tbody>
@@ -265,14 +247,13 @@ interface CatalogResponse {
                 (click)="load(page() - 1)"
                 [disabled]="page() <= 1 || loading()"
               >
-                Previous</button
+                {{ "Previous" | translate }}</button
               ><span>{{ page() }} / {{ lastPage() }}</span
               ><button
                 (click)="load(page() + 1)"
                 [disabled]="page() >= lastPage() || loading()"
               >
-                Next
-              </button>
+                {{ "Next" | translate }}</button>
             </div>
           }
         </div>

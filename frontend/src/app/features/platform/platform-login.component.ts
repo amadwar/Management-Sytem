@@ -1,3 +1,5 @@
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { LanguageSwitcherComponent } from '../../core/i18n/language-switcher.component';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -6,17 +8,17 @@ import { PlatformAuthService } from '../../core/auth/platform-auth.service';
 
 @Component({
   selector: 'app-platform-login',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, LanguageSwitcherComponent,ReactiveFormsModule],
   template: `
     <main class="login-page">
       <form class="card login-card" [formGroup]="form" (ngSubmit)="submit()">
-        <h1>Platform Administration</h1>
-        <p>Super Admin access.</p>
-        <label>Email<input formControlName="email" type="email"></label>
-        <label>Password<input formControlName="password" type="password"></label>
-        @if (error()) { <div class="error">{{ error() }}</div> }
+        <h1>{{ "Platform Administration" | translate }}</h1><app-language-switcher />
+        <p>{{ "Super Admin access." | translate }}</p>
+        <label>{{ "Email" | translate }}<input formControlName="email" type="email"></label>
+        <label>{{ "Password" | translate }}<input formControlName="password" type="password"></label>
+        @if (error()) { <div class="error">{{ error() | translate }}</div> }
         <button class="primary" [disabled]="form.invalid || loading()">
-          {{ loading() ? 'Signing in...' : 'Sign in' }}
+          {{ loading() ? ('Signing in...' | translate) : ('Sign in' | translate) }}
         </button>
       </form>
     </main>

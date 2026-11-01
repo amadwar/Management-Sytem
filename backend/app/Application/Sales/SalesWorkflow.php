@@ -8,6 +8,7 @@ use App\Domain\Sales\DocumentTotals;
 use App\Domain\Tenancy\TenantContext;
 use App\Models\CrmCustomer;
 use App\Models\Currency;
+use App\Models\JournalEntry;
 use App\Models\Organization;
 use App\Models\SalesDocument;
 use App\Models\SalesPayment;
@@ -65,6 +66,7 @@ final class SalesWorkflow
             $this->version($doc, $data['version']);
             $this->require(in_array($data['status'], DocumentKind::from($doc->kind)->transitions($doc->status), true), 'Invalid status transition.');
             if ($data['status'] === 'cancelled') {
+                $this->require(! JournalEntry::query()->where('sales_document_id', $doc->id)->whereDoesntHave('reversal')->exists(), 'Reverse the finance entry before cancelling this invoice.');
                 $this->require(! $doc->payments()->exists(), 'A paid invoice cannot be cancelled.');
                 $this->require(! SalesDocument::query()->where('source_id', $doc->id)->where('status', '!=', 'cancelled')->exists(), 'Cancel the linked document first.');
             }

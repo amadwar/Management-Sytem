@@ -1,5 +1,3 @@
-import { SalesComponent } from './features/sales/sales.component';
-import { InventoryComponent } from './features/inventory/inventory.component';
 import { CrmWorkspaceComponent } from './features/crm/workspace.component';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
@@ -38,8 +36,9 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: 'inventory', component: InventoryComponent },
-      { path: 'sales', component: SalesComponent },
+      { path: 'finance', loadComponent: () => import('./features/finance/finance.component').then(m => m.FinanceComponent) },
+      { path: 'inventory', loadComponent: () => import('./features/inventory/inventory.component').then(m => m.InventoryComponent) },
+      { path: 'sales', loadComponent: () => import('./features/sales/sales.component').then(m => m.SalesComponent) },
       {
         path: 'crm/opportunities',
         component: CrmWorkspaceComponent,

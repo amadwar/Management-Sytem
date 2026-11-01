@@ -1,6 +1,6 @@
 # MDR Business Platform: Klassendiagramme aller 12 Phasen
 
-Stand: 7. Oktober 2026. Fachliche Gesamtarchitektur mit Abgleich zum aktuellen Code.
+Stand: 1. November 2026. Fachliche Gesamtarchitektur mit Abgleich zum aktuellen Code.
 
 ## So liest du die Übersicht
 
@@ -48,7 +48,7 @@ class PurchaseOrder {
   <<P4_IST>>
 }
 class JournalEntry {
-  <<P5_ENTWURF>>
+  <<P5_IST>>
 }
 class Employee {
   <<P6_ENTWURF>>
@@ -95,8 +95,8 @@ EnterpriseIdentityProvider ..> User : SSO
 | 1 | SaaS-Kern, Firmen, Rechte, Module, Abo-Grundlagen | Implementiert; Abo-Verkauf und Betriebsreife weiter auszubauen |
 | 2 | CRM, Kunden, Kontakte, Leads, Chancen, Tickets | Implementiert |
 | 3 | Angebote, Aufträge, Rechnungen, Zahlungen, PDF | Implementiert |
-| 4 | Lager und Einkauf | Katalog vorhanden; Lager/Einkauf geplant |
-| 5 | Finanzen | Geplant; Zahlungsaufzeichnung bereits in Phase 3 |
+| 4 | Lager und Einkauf | Implementiert |
+| 5 | Operative Finanzen | Implementiert; landesspezifische Compliance und Betrieb separat |
 | 6 | Personal | Geplant |
 | 7 | Logistik und Zustellung | Geplant, optionales Branchenmodul |
 | 8 | E-Commerce-Anbindungen | Geplant |
@@ -418,50 +418,51 @@ InventoryLine --> InventoryLine : Bestellposition als Quelle
 
 Die fachlichen Belegarten PurchaseRequest, PurchaseOrder, GoodsReceipt, Stocktake und StockTransfer werden durch `InventoryDocument.kind` und `InventoryLine` umgesetzt. Die Gesamtübersicht verwendet dafür weiterhin fachliche Namen. Kategorien, Einheiten, Kennungen, Lieferanten, Lager, Bestände und Bewegungen sind implementiert. Inventur, Transfer, Korrektur und Wareneingang erzeugen atomare Bewegungen. Siehe `PHASE4_INVENTORY.md` für Zustände, Berechtigungen und Grenzen.
 
-## 6. Phase 5: Finanzen — ENTWURF
+## 6. Phase 5: Operative Finanzen — IST
 
 ```mermaid
 classDiagram
 direction LR
-class Account
+class FinanceAccount {
+  currency_code : string
+  type : asset_liability_equity_revenue_expense
+  is_cash : boolean
+}
 class JournalEntry {
-  date : date
-  status : string
+  entry_date : date
+  status : draft_posted_cancelled
+  kind : journal_income_expense_commission_opening_invoice_collection_reversal
 }
 class JournalLine {
   debit : decimal
   credit : decimal
+  reconciled_at : date
+  statement_reference : string
 }
-class Revenue
-class Expense
-class Collection
-class Commission
-class TaxRule
-class Reconciliation
-class Wallet
-class WalletTransaction
-class FinancialReportService
-class SalesDocument {
-  <<IST_P3>>
+class FinancePeriod {
+  closed_through : date
+  last_number : integer
 }
-class SalesPayment {
-  <<IST_P3>>
-}
+class FinanceService
+class FinancialReports
+class SalesDocument
+class SalesPayment
+Tenant "1" -- "0..*" FinanceAccount
+Tenant "1" -- "0..1" FinancePeriod
+Tenant "1" -- "0..*" JournalEntry
 JournalEntry "1" *-- "2..*" JournalLine
-Account "1" -- "0..*" JournalLine
-Revenue ..> JournalEntry
-Expense ..> JournalEntry
-Collection ..> SalesPayment : Zuordnung
-Commission ..> JournalEntry
-TaxRule ..> JournalLine : Berechnungsgrundlage
-JournalEntry ..> SalesDocument : Belegreferenz
-Reconciliation ..> Collection
-Wallet "1" -- "0..*" WalletTransaction
-WalletTransaction ..> JournalEntry
-FinancialReportService ..> JournalEntry : Berichte und Kontoauszuege
+FinanceAccount "1" -- "0..*" JournalLine
+JournalEntry "0..1" --> "0..1" SalesDocument : Rechnungsbuchung
+JournalEntry "0..1" --> "0..1" SalesPayment : Zahlungsbuchung
+JournalEntry "0..1" --> "0..1" JournalEntry : Storno_von
+FinanceService ..> JournalEntry : erstellt_bucht_storniert
+FinanceService ..> FinancePeriod : sperrt
+FinancialReports ..> JournalLine : wertet_gebuchte_Zeilen_aus
 ```
 
-Die Roadmap nennt grundlegende Finanzfunktionen. Das hier vorgeschlagene Buchungsmodell benötigt vor Umsetzung konkrete Regeln für Währungen, Steuern, Abschluss und Korrekturen. `Collection` ordnet bestehende Zahlungen zu; es darf keinen zweiten unabhängigen Zahlungsbestand erzeugen. Wallets sind optional.
+Einnahmen, Ausgaben und Provisionen verwenden JournalEntry-Arten statt paralleler Geldbestände. Rechnungen und vorhandene SalesPayments werden einmalig verknüpft; es entstehen keine zweiten Zahlungen. Salden und Berichte sind pro Währung getrennt. Korrekturen erfolgen über eigene Stornobuchungen. Abgleichsdaten gehören zu den Kassen-/Bankzeilen; Periodenabschluss sperrt rückdatierte Buchungen.
+
+Der frühere Entwurf enthielt zusätzliche Vorschläge: Wallet, WalletTransaction, TaxRule, separate Collection und automatische Provisionsberechnung. Diese sind **weiterhin ENTWURF**, keine implementierten Klassen. Umfang, API, Grenzen und Upgrade: [PHASE5_FINANCE.md](PHASE5_FINANCE.md).
 
 ## 7. Phase 6: Personal — ENTWURF
 
@@ -717,4 +718,4 @@ Aktueller Anfrageweg: Angular → REST API `/api/v1` → Authentifizierung/Manda
 - Aktueller Code: `backend/app/Models`, `backend/app/Domain`, `backend/app/Application` sowie Sales-/CRM-Migration vom 10.09.2026.
 - Ergänzende Projektdokumentation: `docs/ARCHITECTURE.md`, `docs/PHASE3_SALES.md` und `docs/PHASE3_VALIDATION_REPORT.md`.
 
-Dies ist eine Übersicht über den gesamten fachlichen Umfang, kein vollständiges UML-Reverse-Engineering jeder technischen Hilfsklasse. Phase 1–4 wurden mit dem Code abgeglichen; Phase 5–12 sind ausdrücklich ein konzeptioneller Ausbauplan. Die Erstellung dieser Übersicht hat keinen Anwendungscode verändert.
+Dies ist eine Übersicht über den gesamten fachlichen Umfang, kein vollständiges UML-Reverse-Engineering jeder technischen Hilfsklasse. Phase 1–5 wurden mit dem Code abgeglichen; Phase 6–12 bleiben ein konzeptioneller Ausbauplan. Implementiert bedeutet nicht automatisch landesspezifische Compliance oder Produktionsfreigabe.

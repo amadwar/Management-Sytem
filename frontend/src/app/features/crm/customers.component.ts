@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,12 +28,12 @@ interface Customer {
 
 @Component({
   selector: 'app-crm-customers',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [TranslatePipe,ReactiveFormsModule, RouterLink],
   template: `
     <div class="page-head">
       <div>
-        <h1>CRM · Customers</h1>
-        <p>Manage people and company accounts inside this workspace.</p>
+        <h1>{{ "CRM · Customers" | translate }}</h1>
+        <p>{{ "Manage people and company accounts inside this workspace." | translate }}</p>
       </div>
     </div>
 
@@ -45,19 +46,17 @@ interface Customer {
 
     <div class="grid crm-grid">
       <form class="card form-card" [formGroup]="form" (ngSubmit)="create()">
-        <h3>Create customer</h3>
+        <h3>{{ "Create customer" | translate }}</h3>
 
         <label
-          >Type
-          <select formControlName="type">
-            <option value="company">Company</option>
-            <option value="person">Person</option>
+          >{{ "Type" | translate }}<select formControlName="type">
+            <option value="company">{{ "Company" | translate }}</option>
+            <option value="person">{{ "Person" | translate }}</option>
           </select>
         </label>
 
         <label
-          >Name
-          <input
+          >{{ "Name" | translate }}<input
             formControlName="name"
             (blur)="form.controls.name.markAsTouched()"
           />
@@ -65,18 +64,16 @@ interface Customer {
             form.controls.name.touched &&
             form.controls.name.hasError('required')
           ) {
-            <small class="field-error">Name is required.</small>
+            <small class="field-error">{{ "Name is required." | translate }}</small>
           }
         </label>
 
         <label
-          >Company name
-          <input formControlName="company_name" />
+          >{{ "Company name" | translate }}<input formControlName="company_name" />
         </label>
 
         <label
-          >Email
-          <input
+          >{{ "Email" | translate }}<input
             formControlName="email"
             type="email"
             (blur)="form.controls.email.markAsTouched()"
@@ -84,40 +81,36 @@ interface Customer {
           @if (
             form.controls.email.touched && form.controls.email.hasError('email')
           ) {
-            <small class="field-error">Enter a valid email address.</small>
+            <small class="field-error">{{ "Enter a valid email address." | translate }}</small>
           }
         </label>
 
         <label
-          >Phone
-          <input formControlName="phone" />
+          >{{ "Phone" | translate }}<input formControlName="phone" />
         </label>
 
         <label
-          >Status
-          <select formControlName="status">
-            <option value="active">Active</option>
-            <option value="prospect">Prospect</option>
-            <option value="inactive">Inactive</option>
-            <option value="blocked">Blocked</option>
+          >{{ "Status" | translate }}<select formControlName="status">
+            <option value="active">{{ "Active" | translate }}</option>
+            <option value="prospect">{{ "Prospect" | translate }}</option>
+            <option value="inactive">{{ "Inactive" | translate }}</option>
+            <option value="blocked">{{ "Blocked" | translate }}</option>
           </select>
         </label>
 
         <label
-          >Source
-          <input
+          >{{ "Source" | translate }}<input
             formControlName="source"
             placeholder="Referral, website, campaign..."
           />
         </label>
 
         <label
-          >Description
-          <textarea formControlName="description" rows="4"></textarea>
+          >{{ "Description" | translate }}<textarea formControlName="description" rows="4"></textarea>
         </label>
 
         <button class="primary" type="submit" [disabled]="submitting()">
-          {{ submitting() ? 'Creating...' : 'Create customer' }}
+          {{ submitting() ? ('Creating...' | translate) : ('Create customer' | translate) }}
         </button>
       </form>
 
@@ -128,27 +121,27 @@ interface Customer {
             placeholder="Search name, email or phone"
           />
           <select [formControl]="statusFilter">
-            <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="prospect">Prospect</option>
-            <option value="inactive">Inactive</option>
-            <option value="blocked">Blocked</option>
+            <option value="">{{ "All statuses" | translate }}</option>
+            <option value="active">{{ "Active" | translate }}</option>
+            <option value="prospect">{{ "Prospect" | translate }}</option>
+            <option value="inactive">{{ "Inactive" | translate }}</option>
+            <option value="blocked">{{ "Blocked" | translate }}</option>
           </select>
-          <button (click)="load()">Search</button>
+          <button (click)="load()">{{ "Search" | translate }}</button>
         </div>
 
         <div class="card table-card">
           @if (loading()) {
-            <p>Loading customers...</p>
+            <p>{{ "Loading customers..." | translate }}</p>
           } @else {
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Status</th>
+                  <th>{{ "Name" | translate }}</th>
+                  <th>{{ "Type" | translate }}</th>
+                  <th>{{ "Email" | translate }}</th>
+                  <th>{{ "Phone" | translate }}</th>
+                  <th>{{ "Status" | translate }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -159,16 +152,16 @@ interface Customer {
                         customer.name
                       }}</a>
                     </td>
-                    <td>{{ customer.type }}</td>
+                    <td>{{ customer.type  | translate }}</td>
                     <td>{{ customer.email || '-' }}</td>
                     <td>{{ customer.phone || '-' }}</td>
                     <td>
-                      <span class="badge">{{ customer.status }}</span>
+                      <span class="badge">{{ customer.status  | translate }}</span>
                     </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="5">No customers found.</td>
+                    <td colspan="5">{{ "No customers found." | translate }}</td>
                   </tr>
                 }
               </tbody>
@@ -178,14 +171,13 @@ interface Customer {
                 (click)="load(page() - 1)"
                 [disabled]="page() <= 1 || loading()"
               >
-                Previous</button
+                {{ "Previous" | translate }}</button
               ><span>{{ page() }} / {{ lastPage() }}</span
               ><button
                 (click)="load(page() + 1)"
                 [disabled]="page() >= lastPage() || loading()"
               >
-                Next
-              </button>
+                {{ "Next" | translate }}</button>
             </div>
           }
         </div>
