@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\Crm\CustomerController as CrmCustomerController;
 use App\Http\Controllers\Api\V1\Crm\LeadController as CrmLeadController;
 use App\Http\Controllers\Api\V1\Crm\NoteController as CrmNoteController;
 use App\Http\Controllers\Api\V1\Crm\TagController as CrmTagController;
+use App\Http\Controllers\Api\V1\Crm\WorkspaceController;
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\ModuleController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PermissionController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\Api\V1\Platform\TenantController as PlatformTenantContr
 use App\Http\Controllers\Api\V1\PlatformAuthController;
 use App\Http\Controllers\Api\V1\ReferenceDataController;
 use App\Http\Controllers\Api\V1\RoleController;
+use App\Http\Controllers\Api\V1\SalesDocumentController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
@@ -74,6 +77,45 @@ Route::prefix('v1')->group(function (): void {
         'tenant.user',
         'tenant.resolve',
     ])->group(function (): void {
+        Route::prefix('inventory')->middleware(['module:inventory', 'permission:inventory.view'])->group(function (): void {
+            $controller = InventoryController::class;
+            Route::get('products', [$controller, 'products']);
+            Route::put('products/{product}', [$controller, 'saveProduct'])->middleware('permission:inventory.manage');
+            Route::get('balances', [$controller, 'balances']);
+            Route::get('movements', [$controller, 'movements']);
+            Route::get('documents', [$controller, 'documents']);
+            Route::post('documents', [$controller, 'store']);
+            Route::get('documents/{document}', [$controller, 'show']);
+            Route::post('documents/{document}/status', [$controller, 'transition']);
+            Route::post('documents/{document}/convert', [$controller, 'convert']);
+            Route::get('{resource}', [$controller, 'masters'])->whereIn('resource', ['warehouses', 'suppliers', 'categories', 'units']);
+            Route::post('{resource}', [$controller, 'saveMaster'])->whereIn('resource', ['warehouses', 'suppliers', 'categories', 'units'])->middleware('permission:inventory.manage');
+            Route::put('{resource}/{record}', [$controller, 'saveMaster'])->whereIn('resource', ['warehouses', 'suppliers', 'categories', 'units'])->middleware('permission:inventory.manage');
+        });
+        Route::prefix('sales')->middleware(['module:sales', 'permission:sales.view'])->group(function (): void {
+            $controller = SalesDocumentController::class;
+            Route::get('documents', [$controller, 'index']);
+            Route::get('documents/{document}', [$controller, 'show']);
+            Route::post('documents', [$controller, 'store'])->middleware('permission:sales.create');
+            Route::put('documents/{document}', [$controller, 'update'])->middleware('permission:sales.update');
+            Route::post('documents/{document}/status', [$controller, 'transition'])->middleware('permission:sales.update');
+            Route::post('documents/{document}/convert', [$controller, 'convert'])->middleware('permission:sales.create');
+            Route::post('documents/{document}/payments', [$controller, 'pay'])->middleware('permission:sales.payments.create');
+            Route::get('documents/{document}/pdf', [$controller, 'pdf']);
+        });
+
+        Route::prefix('crm')->middleware('module:crm')->group(function (): void {
+            $controller = WorkspaceController::class;
+            Route::get('reports', [$controller, 'report'])->middleware('permission:crm.reports.view');
+            Route::get('customers-export', [$controller, 'export'])->middleware('permission:crm.customers.export');
+            Route::post('customers-import', [$controller, 'import'])->middleware('permission:crm.customers.import');
+            foreach (['opportunities', 'tickets'] as $resource) {
+                Route::get($resource, [$controller, 'index'])->defaults('resource', $resource)->middleware('permission:crm.'.$resource.'.view');
+                Route::post($resource, [$controller, 'save'])->defaults('resource', $resource)->middleware('permission:crm.'.$resource.'.manage');
+                Route::put($resource.'/{record}', [$controller, 'save'])->defaults('resource', $resource)->middleware('permission:crm.'.$resource.'.manage');
+            }
+        });
+
         /*
         |--------------------------------------------------------------------------
         | Reference Data

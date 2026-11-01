@@ -23,7 +23,7 @@ final class LeadController extends Controller
     {
         $query = CrmLead::query()->latest();
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(fn ($q) => $q->where('name', 'ilike', "%{$search}%")->orWhere('company_name', 'ilike', "%{$search}%")->orWhere('email', 'ilike', "%{$search}%"));
+            $query->where(fn ($q) => $q->whereLike('name', "%{$search}%")->orWhereLike('company_name', "%{$search}%")->orWhereLike('email', "%{$search}%"));
         }
         if ($stage = $request->query('stage')) {
             $query->where('stage', $stage);
@@ -54,25 +54,25 @@ final class LeadController extends Controller
     public function convert(Request $request, string $lead, AuditLogger $audit)
     {
         abort_unless($request->user()->hasPermission('crm.leads.convert'), 403);
-        $model = $this->findLead($lead);
-        abort_if($model->converted_at !== null, 422, 'Lead is already converted.');
-        $customer = DB::transaction(function () use ($model) {
+        $customer = DB::transaction(function () use ($lead, $request, $audit) {
+            $model = CrmLead::query()->where('public_id', $lead)->lockForUpdate()->firstOrFail();
+            abort_if($model->converted_at !== null, 422, 'Lead is already converted.');
             $customer = CrmCustomer::query()->create([
                 'public_id' => (string) Str::uuid(), 'type' => CustomerType::Company, 'status' => CustomerStatus::Active,
                 'name' => $model->name, 'company_name' => $model->company_name, 'email' => $model->email, 'phone' => $model->phone,
                 'source' => $model->source, 'assigned_to' => $model->assigned_to,
             ]);
             $model->update(['stage' => LeadStage::Won, 'converted_at' => now(), 'converted_customer_id' => $customer->id]);
+            $audit->record('crm.lead.converted', $request, CrmLead::class, $model->id, ['customer_id' => $customer->id]);
 
             return $customer;
         });
-        $audit->record('crm.lead.converted', $request, CrmLead::class, $model->id, ['customer_id' => $customer->id]);
 
         return response()->json(['data' => ['customer_id' => $customer->public_id]]);
     }
 
     private function findLead(string $publicId): CrmLead
     {
-        return CrmLead::query()->where('public_id',$publicId)->firstOrFail();
+        return CrmLead::query()->where('public_id', $publicId)->firstOrFail();
     }
 }

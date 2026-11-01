@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Application\Audit\AuditLogger;
+use App\Application\Inventory\InventoryService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\CatalogItemRequest;
 use App\Http\Resources\Api\V1\CatalogItemResource;
 use App\Models\CatalogItem;
+use App\Models\InventoryItemProfile;
+use App\Models\InventoryLine;
+use App\Models\StockBalance;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class CatalogItemController extends Controller
@@ -23,8 +28,8 @@ final class CatalogItemController extends Controller
         if ($search = trim((string) $request->query('search', ''))) {
             $query->where(function ($builder) use ($search): void {
                 $builder
-                    ->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('sku', 'ilike', "%{$search}%");
+                    ->whereLike('name', "%{$search}%")
+                    ->orWhereLike('sku', "%{$search}%");
             });
         }
 
@@ -38,7 +43,7 @@ final class CatalogItemController extends Controller
 
         return CatalogItemResource::collection(
             $query->paginate(
-                min((int) $request->query('per_page', 20), 100)
+                max(1, min((int) $request->query('per_page', 20), 100))
             )
         );
     }
@@ -84,20 +89,19 @@ final class CatalogItemController extends Controller
             403
         );
 
-        $item = $this->findItem($catalogItem);
+        return DB::transaction(function () use ($request, $catalogItem, $audit) {
+            app(InventoryService::class)->lock($request);
+            $item = $this->findItem($catalogItem);
+            $data = $request->validated();
+            if (InventoryItemProfile::query()->where('catalog_item_id', $item->id)->exists()) {
+                abort_unless($data['type'] === 'product' && ($data['unit'] ?? null) === $item->unit, 422, 'Manage stock units in Inventory. A configured stock product cannot become a service.');
+            }
+            abort_if($data['status'] === 'inactive' && StockBalance::query()->where('catalog_item_id', $item->id)->where('quantity', '<>', 0)->exists(), 422, 'Clear remaining stock before deactivating this product.');
+            $item->update($data);
+            $audit->record('catalog.item.updated', $request, CatalogItem::class, $item->id);
 
-        $item->update(
-            $request->validated()
-        );
-
-        $audit->record(
-            'catalog.item.updated',
-            $request,
-            CatalogItem::class,
-            $item->id
-        );
-
-        return new CatalogItemResource($item);
+            return new CatalogItemResource($item);
+        });
     }
 
     public function destroy(
@@ -110,18 +114,15 @@ final class CatalogItemController extends Controller
             403
         );
 
-        $item = $this->findItem($catalogItem);
+        return DB::transaction(function () use ($request, $catalogItem, $audit) {
+            app(InventoryService::class)->lock($request);
+            $item = $this->findItem($catalogItem);
+            abort_if(InventoryItemProfile::query()->where('catalog_item_id', $item->id)->exists() || InventoryLine::query()->where('catalog_item_id', $item->id)->exists(), 422, 'Inventory products cannot be deleted. Deactivate them after clearing stock.');
+            $audit->record('catalog.item.deleted', $request, CatalogItem::class, $item->id);
+            $item->delete();
 
-        $audit->record(
-            'catalog.item.deleted',
-            $request,
-            CatalogItem::class,
-            $item->id
-        );
-
-        $item->delete();
-
-        return response()->noContent();
+            return response()->noContent();
+        });
     }
 
     private function findItem(string $publicId): CatalogItem

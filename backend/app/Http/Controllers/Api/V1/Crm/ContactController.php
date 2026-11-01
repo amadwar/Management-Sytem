@@ -20,6 +20,7 @@ final class ContactController extends Controller
         abort_unless($request->user()->hasPermission('crm.customers.update'), 403);
         $parent = CrmCustomer::query()->where('public_id', $customer)->firstOrFail();
         $contact = DB::transaction(function () use ($request, $parent): CrmContact {
+            CrmCustomer::query()->whereKey($parent->id)->lockForUpdate()->firstOrFail();
             if ($request->boolean('is_primary')) {
                 CrmContact::query()->where('customer_id', $parent->id)->update(['is_primary' => false]);
             }

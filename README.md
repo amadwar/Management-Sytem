@@ -1,6 +1,21 @@
-# MDR Business Platform — Phase 1
+# MDR Business Platform — Phases 1–4
 
 Production-oriented SaaS core for a general business platform.
+
+The local business MVP includes CRM, Sales/Orders/Invoicing, Inventory and Purchasing. See [Phase 4 scope and API](docs/PHASE4_INVENTORY.md), [Phase 4 validation](docs/PHASE4_VALIDATION_REPORT.md), and the earlier [Phase 3 scope and API](docs/PHASE3_SALES.md).
+
+## Added business capabilities
+- CRM customers, contacts, tags, notes, activities and leads
+- Opportunities, tickets and complaints
+- Customer CSV import/export and initial CRM reports
+- Quotations → sales orders → invoices
+- Taxes, discounts, basic payments, document numbering and change history
+- Arabic/English PDF documents and new business screens
+- Warehouses, stock balances, movements, stocktakes, transfers and minimum-stock filters
+- Suppliers, purchase requests, purchase orders and partial goods receipts
+- Product categories, structured stock units and barcode/QR identifiers
+
+Enable **CRM**, **Sales** and **Inventory** under Modules and grant the relevant permissions. Existing company owners receive the new permissions when `AuthorizationSeeder` is rerun. The inventory workspace is at `/inventory`.
 
 ## Stack
 - Laravel 13 / PHP 8.3+

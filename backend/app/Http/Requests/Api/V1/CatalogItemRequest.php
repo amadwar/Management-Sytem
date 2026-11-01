@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Models\CatalogItem;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,6 +30,8 @@ final class CatalogItemRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:100',
+                Rule::unique('catalog_items', 'sku')->where('tenant_id', $this->user()->tenant_id)
+                    ->ignore(CatalogItem::query()->where('public_id', $this->route('catalog_item'))->value('id')),
             ],
 
             'name' => [
@@ -46,6 +49,8 @@ final class CatalogItemRequest extends FormRequest
                 'required',
                 'numeric',
                 'min:0',
+                'max:99999999999999',
+                'decimal:0,4',
             ],
 
             'currency_code' => [

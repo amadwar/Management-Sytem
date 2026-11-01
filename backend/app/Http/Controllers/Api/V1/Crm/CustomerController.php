@@ -21,10 +21,10 @@ final class CustomerController extends Controller
 
         if ($search = trim((string) $request->query('search', ''))) {
             $query->where(function ($builder) use ($search): void {
-                $builder->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('company_name', 'ilike', "%{$search}%")
-                    ->orWhere('email', 'ilike', "%{$search}%")
-                    ->orWhere('phone', 'ilike', "%{$search}%");
+                $builder->whereLike('name', "%{$search}%")
+                    ->orWhereLike('company_name', "%{$search}%")
+                    ->orWhereLike('email', "%{$search}%")
+                    ->orWhereLike('phone', "%{$search}%");
             });
         }
 

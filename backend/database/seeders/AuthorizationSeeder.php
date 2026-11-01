@@ -13,6 +13,7 @@ final class AuthorizationSeeder extends Seeder
     public function run(): void
     {
         $groups = [
+            'inventory' => ['inventory.view', 'inventory.manage', 'purchasing.manage', 'purchasing.approve'],
             'organization' => ['organization.view', 'organization.update'],
             'branches' => ['branches.view', 'branches.create', 'branches.update', 'branches.delete'],
             'users' => ['users.view', 'users.create', 'users.update', 'users.delete'],
@@ -26,7 +27,10 @@ final class AuthorizationSeeder extends Seeder
                 'catalog.update',
                 'catalog.delete',
             ],
+            'sales' => ['sales.view', 'sales.create', 'sales.update', 'sales.payments.create'],
             'crm' => [
+                'crm.opportunities.view', 'crm.opportunities.manage', 'crm.tickets.view', 'crm.tickets.manage',
+                'crm.reports.view', 'crm.customers.import', 'crm.customers.export',
                 'crm.customers.view', 'crm.customers.create', 'crm.customers.update', 'crm.customers.delete',
                 'crm.tags.manage', 'crm.notes.create', 'crm.activities.create',
                 'crm.leads.view', 'crm.leads.create', 'crm.leads.update', 'crm.leads.convert',
