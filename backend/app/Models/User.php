@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 final class User extends Authenticatable
@@ -44,13 +45,17 @@ final class User extends Authenticatable
 
     public function isPlatformAdmin(): bool
     {
-        return $this->is_platform_admin && $this->tenant_id === null;
+        return $this->is_platform_admin && $this->tenant_id === null && $this->status === UserStatus::Active;
     }
 
     public function hasPermission(string $code): bool
     {
         if ($this->isPlatformAdmin()) {
             return true;
+        }
+
+        if ($this->status !== UserStatus::Active || ($this->tenant_id && DB::table('tenant_permission_blocks')->join('permissions', 'permissions.id', '=', 'tenant_permission_blocks.permission_id')->where('tenant_permission_blocks.tenant_id', $this->tenant_id)->where('permissions.code', $code)->exists())) {
+            return false;
         }
 
         return $this->roles()->whereHas('permissions', fn ($q) => $q->where('code', $code))->exists();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Domain\Tenancy\Enums\TenantStatus;
+use App\Application\Platform\TenantAccess;
 use App\Domain\Tenancy\TenantContext;
 use App\Models\Tenant;
 use Closure;
@@ -20,9 +20,7 @@ final class ResolveTenant
         $user = $request->user();
         $tenant = Tenant::query()->findOrFail($user->tenant_id);
 
-        if ($tenant->status !== TenantStatus::Active) {
-            abort(403, 'Tenant is not active.');
-        }
+        app(TenantAccess::class)->assertAllowed($tenant);
 
         // The tenant boundary comes from the authenticated identity, never from a client header.
         $this->context->set($tenant);

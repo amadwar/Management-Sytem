@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Application\Audit\AuditLogger;
+use App\Application\Platform\TenantAccess;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\BranchRequest;
 use App\Http\Resources\Api\V1\BranchResource;
 use App\Models\Branch;
+use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class BranchController extends Controller
@@ -22,11 +25,15 @@ final class BranchController extends Controller
 
     public function store(BranchRequest $request, AuditLogger $audit): BranchResource
     {
-        abort_unless($request->user()->hasPermission('branches.create'), 403);
-        $branch = Branch::query()->create(['public_id' => (string) Str::uuid(), ...$request->validated()]);
-        $audit->record('branch.created', $request, Branch::class, $branch->id);
+        return DB::transaction(function () use ($request, $audit) {
+            $tenant = Tenant::query()->lockForUpdate()->findOrFail($request->user()->tenant_id);
+            app(TenantAccess::class)->assertCapacity($tenant, 'branches');
+            abort_unless($request->user()->hasPermission('branches.create'), 403);
+            $branch = Branch::query()->create(['public_id' => (string) Str::uuid(), ...$request->validated()]);
+            $audit->record('branch.created', $request, Branch::class, $branch->id);
 
-        return new BranchResource($branch);
+            return new BranchResource($branch);
+        }, 3);
     }
 
     public function show(string $branch): BranchResource

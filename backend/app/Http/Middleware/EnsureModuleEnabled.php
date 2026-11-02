@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Application\Platform\TenantAccess;
+use App\Domain\Tenancy\TenantContext;
 use App\Models\Module;
 use App\Models\TenantModule;
 use Closure;
@@ -17,6 +19,7 @@ final class EnsureModuleEnabled
         $module = Module::query()->where('code', $moduleCode)->where('is_active', true)->first();
         abort_if($module === null, 404, 'Module not found.');
 
+        abort_unless(app(TenantAccess::class)->moduleAllowed(app(TenantContext::class)->tenant(), $moduleCode), 403, 'Dieses Modul wurde vom Betreiber nicht freigegeben.');
         if (! $module->is_core) {
             $enabled = TenantModule::query()
                 ->where('module_id', $module->id)

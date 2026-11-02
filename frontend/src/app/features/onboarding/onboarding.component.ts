@@ -6,7 +6,7 @@ import { ApiService } from '../../core/api/api.service';
 import { LocaleService } from '../../core/i18n/locale.service';
 
 interface Profile { legal_name:string; display_name:string; email:string; phone:string; address:string; tax_number:string; country_id:number|null; currency_id:number|null; locale:'ar'|'en'|'de'; timezone:string; }
-interface Setup { workspace:string; profile:Profile; modules:{code:string;enabled:boolean}[]; can_configure:boolean; checklist:Record<string,boolean>; }
+interface Setup { workspace:string; profile:Profile; modules:{code:string;enabled:boolean;allowed?:boolean}[]; can_configure:boolean; checklist:Record<string,boolean>; }
 interface Reference { countries:{id:number;iso2:string;name_en:string;name_ar:string}[];currencies:{id:number;code:string}[]; }
 
 @Component({
@@ -33,7 +33,7 @@ interface Reference { countries:{id:number;iso2:string;name_en:string;name_ar:st
             <label>{{t('Company language','لغة الشركة','Unternehmenssprache')}}<select name="locale" [(ngModel)]="profile.locale"><option value="ar">العربية</option><option value="en">English</option><option value="de">Deutsch</option></select></label>
             <label>{{t('Timezone','المنطقة الزمنية','Zeitzone')}}<select name="timezone" [(ngModel)]="profile.timezone">@for(z of zones();track z){<option [value]="z">{{z}}</option>}</select></label>
             <h3>{{t('Activate your workspaces','فعّل أقسام العمل','Arbeitsbereiche aktivieren')}}</h3>
-            @for(m of s.modules;track m.code){<label class="check-label"><input type="checkbox" [name]="m.code" [ngModel]="selected[m.code]" (ngModelChange)="selected[m.code]=$event" [disabled]="m.enabled" />{{moduleName(m.code)}}</label>}
+            @for(m of s.modules;track m.code){<label class="check-label"><input type="checkbox" [name]="m.code" [ngModel]="selected[m.code]" (ngModelChange)="selected[m.code]=$event" [disabled]="m.enabled||m.allowed===false" />{{moduleName(m.code)}}</label>}
           </fieldset>
           <p>{{t('Existing documents and balances keep their currency. Previously enabled modules stay enabled.','المستندات والأرصدة الموجودة تحتفظ بعملتها. الوحدات المفعلة سابقًا تبقى مفعلة.','Vorhandene Belege und Salden behalten ihre Währung. Bereits aktivierte Module bleiben aktiv.')}}</p>
           @if(s.can_configure){<button class="primary" [disabled]="busy() || setupForm.invalid">{{t('Save & prepare accounts','حفظ وتجهيز الحسابات','Speichern und Konten vorbereiten')}}</button>}@else{<p>{{t('Ask the company owner to complete these settings.','اطلب من مالك الشركة استكمال الإعدادات.','Bitten Sie den Inhaber, die Einrichtung abzuschließen.')}}</p>}

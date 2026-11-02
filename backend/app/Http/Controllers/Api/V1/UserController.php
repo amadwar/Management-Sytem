@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Application\Audit\AuditLogger;
+use App\Application\Platform\TenantAccess;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\UserRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -26,15 +29,19 @@ final class UserController extends Controller
 
     public function store(UserRequest $request, AuditLogger $audit): UserResource
     {
-        abort_unless($request->user()->hasPermission('users.create'), 403);
-        $this->assertUniqueEmail($request->string('email')->toString());
-        $data = Arr::except($request->validated(), ['role_ids']);
-        $user = User::query()->create([...$data, 'email' => mb_strtolower($data['email']), 'public_id' => (string) Str::uuid(), 'status' => UserStatus::Active, 'is_platform_admin' => false]);
-        $roleIds = Role::query()->whereIn('id', $request->input('role_ids', []))->pluck('id');
-        $user->roles()->sync($roleIds);
-        $audit->record('user.created', $request, User::class, $user->id);
+        return DB::transaction(function () use ($request, $audit) {
+            $tenant = Tenant::query()->lockForUpdate()->findOrFail($request->user()->tenant_id);
+            app(TenantAccess::class)->assertCapacity($tenant, 'users');
+            abort_unless($request->user()->hasPermission('users.create'), 403);
+            $this->assertUniqueEmail($request->string('email')->toString());
+            $data = Arr::except($request->validated(), ['role_ids']);
+            $user = User::query()->create([...$data, 'email' => mb_strtolower($data['email']), 'public_id' => (string) Str::uuid(), 'status' => UserStatus::Active, 'is_platform_admin' => false]);
+            $roleIds = Role::query()->whereIn('id', $request->input('role_ids', []))->pluck('id');
+            $user->roles()->sync($roleIds);
+            $audit->record('user.created', $request, User::class, $user->id);
 
-        return new UserResource($user->load('roles'));
+            return new UserResource($user->load('roles'));
+        }, 3);
     }
 
     public function show(string $user): UserResource

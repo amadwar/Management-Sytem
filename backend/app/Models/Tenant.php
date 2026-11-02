@@ -18,7 +18,7 @@ final class Tenant extends Model
 
     protected function casts(): array
     {
-        return ['status' => TenantStatus::class];
+        return ['status' => TenantStatus::class, 'billing_enforced' => 'boolean', 'platform_version' => 'integer'];
     }
 
     public function getRouteKeyName(): string
@@ -49,5 +49,10 @@ final class Tenant extends Model
     public function moduleActivations(): HasMany
     {
         return $this->hasMany(TenantModule::class);
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class)->withoutGlobalScopes()->orderByDesc('starts_at');
     }
 }

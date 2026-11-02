@@ -1,0 +1,693 @@
+<a class="pa-back" routerLink="/platform/tenants"
+  >← {{ ui.t("Alle Unternehmen", "All companies", "جميع الشركات") }}</a
+>
+@if (error()) {
+  <div class="pa-alert" role="alert">
+    {{ error() }}
+    @if (!pending()) {
+      <button class="pa-link" (click)="load()">
+        {{ ui.t("Neu laden", "Reload", "إعادة التحميل") }}
+      </button>
+    }
+  </div>
+}
+@if (success()) {
+  <div class="pa-success" role="status">{{ success() }}</div>
+}
+@if (company(); as c) {
+  <div class="pa-heading">
+    <div>
+      <span class="pa-eyebrow"
+        >{{ c.slug }} / {{ ui.t("UNTERNEHMEN", "COMPANY", "الشركة") }}</span
+      >
+      <h1>{{ c.organization?.display_name || c.slug }}</h1>
+      <p>{{ c.organization?.legal_name }} · {{ c.organization?.email }}</p>
+    </div>
+    <span [class]="'pa-badge ' + c.access.state">{{
+      ui.state(c.access.state)
+    }}</span>
+  </div>
+  <div class="pa-tabs" role="tablist">
+    <button
+      role="tab"
+      [attr.aria-selected]="tab() === 'access'"
+      [class.selected]="tab() === 'access'"
+      (click)="tab.set('access')"
+    >
+      {{
+        ui.t("Zugang & Abonnement", "Access & subscription", "الوصول والاشتراك")
+      }}</button
+    ><button
+      role="tab"
+      [attr.aria-selected]="tab() === 'modules'"
+      [class.selected]="tab() === 'modules'"
+      (click)="tab.set('modules')"
+    >
+      {{
+        ui.t("Module & Funktionen", "Modules & features", "الوحدات والوظائف")
+      }}</button
+    ><button
+      role="tab"
+      [attr.aria-selected]="tab() === 'history'"
+      [class.selected]="tab() === 'history'"
+      (click)="tab.set('history')"
+    >
+      {{ ui.t("Änderungsprotokoll", "Change history", "سجل التغييرات") }}
+    </button>
+  </div>
+  @if (tab() === "access") {
+    <div class="pa-detail-grid">
+      <div>
+        <section class="pa-panel">
+          <div class="pa-panel-head">
+            <div>
+              <h2>
+                {{
+                  ui.t("Unternehmenszugang", "Company access", "وصول الشركة")
+                }}
+              </h2>
+              <p>
+                {{
+                  ui.t(
+                    "Eine Sperre gilt sofort für alle Benutzer. Daten bleiben erhalten.",
+                    "Suspending access takes effect for all users immediately. Data is retained.",
+                    "الحظر يسري فوراً على جميع المستخدمين مع بقاء البيانات."
+                  )
+                }}
+              </p>
+            </div>
+            <button
+              class="pa-secondary"
+              [class.pa-danger]="c.status === 'active'"
+              [disabled]="busy() || loading()"
+              (click)="accessChange()"
+            >
+              {{
+                c.status === "active"
+                  ? ui.t("Zugang sperren", "Suspend access", "حظر الوصول")
+                  : ui.t("Zugang freigeben", "Enable access", "تفعيل الوصول")
+              }}
+            </button>
+          </div>
+          <dl class="pa-definition">
+            <div>
+              <dt>
+                {{ ui.t("Firmenstatus", "Company status", "حالة الشركة") }}
+              </dt>
+              <dd>{{ ui.state(c.status) }}</dd>
+            </div>
+            <div>
+              <dt>
+                {{
+                  ui.t("Effektiver Zugang", "Effective access", "الوصول الفعلي")
+                }}
+              </dt>
+              <dd>{{ ui.state(c.access.state) }}</dd>
+            </div>
+            <div>
+              <dt>
+                {{ ui.t("Aktueller Tarif", "Current plan", "الخطة الحالية") }}
+              </dt>
+              <dd>{{ c.access.plan_name || "—" }}</dd>
+            </div>
+            <div>
+              <dt>{{ ui.t("Ende", "End", "النهاية") }} · {{ ui.timezone }}</dt>
+              <dd>{{ ui.date(c.access.ends_at) }}</dd>
+            </div>
+          </dl>
+          @if (c.access.state === "legacy") {
+            <div class="pa-divider"></div>
+            <p class="pa-note">
+              {{
+                ui.t(
+                  "Altbestand: Bisher unbegrenzter Zugang. Mit der ersten Tarifzuweisung wird die Laufzeitkontrolle verbindlich aktiviert. Ein zukünftiger Beginn unterbricht den Zugang bis zu diesem Zeitpunkt.",
+                  "Legacy: currently unlimited access. The first assignment enables time limits. A future start blocks access until that time.",
+                  "وصول سابق غير محدود حالياً. التعيين الأول يفعّل تحديد المدة. البداية المستقبلية توقف الوصول حتى ذلك الموعد."
+                )
+              }}
+            </p>
+          }
+          @if (c.status !== "active") {
+            <div class="pa-divider"></div>
+            <p class="pa-note">
+              {{
+                ui.t(
+                  "Der Firmenstatus übersteuert jeden Tarif. Eine Tarifzuweisung hebt die Firmensperre nicht auf.",
+                  "Company status overrides every subscription. Assigning a plan does not lift a suspension.",
+                  "حالة الشركة تتقدم على الاشتراك. تعيين خطة لا يلغي حظر الشركة."
+                )
+              }}
+            </p>
+          }
+        </section>
+        <section class="pa-panel">
+          <div class="pa-panel-head">
+            <div>
+              <h2>
+                {{
+                  ui.t(
+                    "Zeitraum zuweisen",
+                    "Assign an access period",
+                    "تعيين فترة وصول"
+                  )
+                }}
+              </h2>
+              <p>
+                {{
+                  ui.t(
+                    "Kostenlos testen oder eine vereinbarte Laufzeit aktivieren.",
+                    "Start a free trial or activate an agreed subscription period.",
+                    "ابدأ تجربة مجانية أو فعّل مدة الاشتراك المتفق عليها."
+                  )
+                }}
+              </p>
+            </div>
+          </div>
+          <form
+            class="pa-form"
+            #f="ngForm"
+            (ngSubmit)="assign(f.valid === true)"
+          >
+            <label
+              >{{ ui.t("Tarif", "Plan", "الخطة")
+              }}<select
+                name="plan_id"
+                [ngModel]="assignment.plan_id"
+                (ngModelChange)="selectPlan($event)"
+                required
+              >
+                <option value="">
+                  {{ ui.t("Bitte wählen", "Choose a plan", "اختر خطة") }}
+                </option>
+                @for (p of plans(); track p.public_id) {
+                  @if (p.is_active) {
+                    <option [value]="p.public_id">{{ p.name }}</option>
+                  }
+                }
+              </select></label
+            >
+            <label
+              >{{ ui.t("Art der Freischaltung", "Access type", "نوع الوصول")
+              }}<select name="kind" [(ngModel)]="assignment.kind">
+                <option value="trial">
+                  {{
+                    ui.t("Kostenlose Testphase", "Free trial", "تجربة مجانية")
+                  }}
+                </option>
+                <option value="paid">
+                  {{
+                    ui.t(
+                      "Vereinbarte Laufzeit",
+                      "Agreed subscription",
+                      "مدة اشتراك متفق عليها"
+                    )
+                  }}
+                </option>
+              </select></label
+            >
+            <label
+              >{{ ui.t("Beginn", "Start", "البداية") }} · {{ ui.timezone
+              }}<input
+                type="datetime-local"
+                name="starts_at"
+                [(ngModel)]="assignment.starts_at"
+                required
+            /></label>
+            @if (assignment.kind === "trial") {
+              <label
+                >{{
+                  ui.t(
+                    "Kostenlose Testtage",
+                    "Free trial days",
+                    "أيام التجربة المجانية"
+                  )
+                }}<input
+                  type="number"
+                  name="trial_days"
+                  [(ngModel)]="assignment.trial_days"
+                  min="14"
+                  max="30"
+                  required
+                /><small>{{
+                  ui.t(
+                    "14 bis 30 volle Tage ab Beginn.",
+                    "14 to 30 full days from the start.",
+                    "من 14 إلى 30 يوماً كاملة من البداية."
+                  )
+                }}</small></label
+              >
+            } @else {
+              <label
+                >{{
+                  ui.t(
+                    "Ende (exklusiv)",
+                    "End (exclusive)",
+                    "النهاية (غير مشمولة)"
+                  )
+                }}
+                · {{ ui.timezone
+                }}<input
+                  type="datetime-local"
+                  name="ends_at"
+                  [(ngModel)]="assignment.ends_at"
+                  required
+              /></label>
+            }
+            @if (plan(); as p) {
+              <div class="pa-full pa-note">
+                <b>{{ p.name }}</b> · {{ ui.moduleList(p.modules) }}<br />{{
+                  ui.t("Benutzer", "Users", "المستخدمون")
+                }}: {{ p.users_limit ?? "∞" }} ·
+                {{ ui.t("Standorte", "Branches", "الفروع") }}:
+                {{ p.branches_limit ?? "∞" }}<br />{{
+                  ui.t(
+                    "Tarifpreis als Information:",
+                    "Plan price for reference:",
+                    "سعر الخطة للمعلومية:"
+                  )
+                }}
+                {{ p.monthly_price }} {{ p.currency_code }} /
+                {{ ui.t("Monat", "month", "شهر") }} · {{ p.annual_price }}
+                {{ p.currency_code }} / {{ ui.t("Jahr", "year", "سنة") }}
+              </div>
+            }
+            <p class="pa-full pa-note">
+              {{
+                ui.t(
+                  "Keine automatische Verlängerung oder Abbuchung. Testzugänge enden ohne Kosten. Zeiträume dürfen sich nicht überschneiden. Tarifleistungen werden bei der Zuweisung festgeschrieben.",
+                  "No automatic renewal or collection. Trials end without charges. Periods cannot overlap. Plan benefits are fixed when assigned.",
+                  "لا تجديد أو سحب مالي تلقائي. تنتهي التجربة دون رسوم. لا يمكن تداخل الفترات. تُثبت مزايا الخطة عند التعيين."
+                )
+              }}
+            </p>
+            <div class="pa-full pa-actions">
+              <button
+                class="pa-primary"
+                [disabled]="
+                  busy() || loading() || !f.valid || !plan()?.is_active
+                "
+              >
+                {{
+                  ui.t(
+                    "Zuweisung prüfen",
+                    "Review assignment",
+                    "مراجعة التعيين"
+                  )
+                }}
+                →</button
+              ><a routerLink="/platform/plans">{{
+                ui.t("Tarife bearbeiten", "Edit plans", "تعديل الخطط")
+              }}</a>
+            </div>
+          </form>
+        </section>
+        <section class="pa-panel">
+          <h2>
+            {{
+              ui.t(
+                "Abonnementverlauf",
+                "Subscription history",
+                "سجل الاشتراكات"
+              )
+            }}
+          </h2>
+          <p class="pa-note">
+            {{
+              ui.t(
+                "Pausieren verlängert den Zeitraum nicht. Beenden entzieht die Freischaltung sofort und kann nicht rückgängig gemacht werden. Für eine Verlängerung einen neuen Zeitraum zuweisen.",
+                "Pausing does not extend the period. Cancelling ends access immediately and is final. To extend, assign a new period.",
+                "الإيقاف المؤقت لا يمدد المدة. الإلغاء ينهي الوصول فوراً ولا يمكن التراجع عنه. للتمديد عيّن فترة جديدة."
+              )
+            }}
+          </p>
+          @for (s of c.subscriptions; track s.public_id) {
+            <article class="pa-license">
+              <div class="pa-license-head">
+                <h3>
+                  {{
+                    s.plan_snapshot?.name ||
+                      ui.t("Früherer Eintrag", "Previous record", "سجل سابق")
+                  }}
+                </h3>
+                <span [class]="'pa-badge ' + licenseState(s)">{{
+                  ui.state(licenseState(s))
+                }}</span>
+              </div>
+              <p>
+                {{ ui.date(s.starts_at) }} → {{ ui.date(s.ends_at) }} ·
+                {{
+                  s.kind === "trial"
+                    ? ui.t("Kostenlos", "Free", "مجاني")
+                    : ui.t(
+                        "Vereinbarte Laufzeit",
+                        "Agreed period",
+                        "مدة متفق عليها"
+                      )
+                }}
+              </p>
+              <p>{{ s.reason }}</p>
+              @if (s.plan_snapshot) {
+                <p>
+                  {{ ui.moduleList(s.plan_snapshot.modules) }} ·
+                  {{ ui.t("Benutzer", "Users", "مستخدمون") }}
+                  {{ s.plan_snapshot.users_limit ?? "∞" }} ·
+                  {{ ui.t("Standorte", "Branches", "فروع") }}
+                  {{ s.plan_snapshot.branches_limit ?? "∞" }}
+                </p>
+              }
+              @if (changeable(s)) {
+                <div class="pa-actions">
+                  @if (s.status === "paused") {
+                    <button
+                      class="pa-secondary"
+                      [disabled]="busy() || loading()"
+                      (click)="licenseChange(s, 'resumed')"
+                    >
+                      {{ ui.t("Fortsetzen", "Resume", "استئناف") }}
+                    </button>
+                  } @else {
+                    <button
+                      class="pa-secondary"
+                      [disabled]="busy() || loading()"
+                      (click)="licenseChange(s, 'paused')"
+                    >
+                      {{ ui.t("Pausieren", "Pause", "إيقاف مؤقت") }}
+                    </button>
+                  }
+                  <button
+                    class="pa-secondary pa-danger"
+                    [disabled]="busy() || loading()"
+                    (click)="licenseChange(s, 'cancelled')"
+                  >
+                    {{
+                      ui.t(
+                        "Sofort beenden",
+                        "Cancel immediately",
+                        "إلغاء فوراً"
+                      )
+                    }}
+                  </button>
+                </div>
+              }
+            </article>
+          } @empty {
+            <div class="pa-empty">
+              {{
+                ui.t(
+                  "Noch kein Zeitraum zugewiesen.",
+                  "No access period assigned yet.",
+                  "لم تُعين فترة وصول بعد."
+                )
+              }}
+            </div>
+          }
+        </section>
+      </div>
+      <aside>
+        <section class="pa-panel">
+          <h2>{{ ui.t("Firmenprofil", "Company profile", "ملف الشركة") }}</h2>
+          <div class="pa-divider"></div>
+          <dl class="pa-definition">
+            <div class="pa-full">
+              <dt>{{ ui.t("Arbeitsbereich", "Workspace", "مساحة العمل") }}</dt>
+              <dd>{{ c.slug }}</dd>
+            </div>
+            <div>
+              <dt>{{ ui.t("Sprache", "Language", "اللغة") }}</dt>
+              <dd>{{ c.default_locale.toUpperCase() }}</dd>
+            </div>
+            <div>
+              <dt>{{ ui.t("Zeitzone", "Time zone", "المنطقة الزمنية") }}</dt>
+              <dd>{{ c.timezone }}</dd>
+            </div>
+            <div>
+              <dt>{{ ui.t("Benutzer", "Users", "المستخدمون") }}</dt>
+              <dd>{{ c.usage?.users }}</dd>
+            </div>
+            <div>
+              <dt>{{ ui.t("Standorte", "Branches", "الفروع") }}</dt>
+              <dd>{{ c.usage?.branches }}</dd>
+            </div>
+            <div class="pa-full">
+              <dt>{{ ui.t("Telefon", "Phone", "الهاتف") }}</dt>
+              <dd>{{ c.organization?.phone || "—" }}</dd>
+            </div>
+            <div class="pa-full">
+              <dt>{{ ui.t("Adresse", "Address", "العنوان") }}</dt>
+              <dd>{{ c.organization?.address || "—" }}</dd>
+            </div>
+          </dl>
+        </section>
+        <p class="pa-note">
+          {{
+            ui.t(
+              "Benutzer- und Standortlimits zählen alle vorhandenen Einträge. Eine kleinere Tarifgrenze löscht keine Daten; weitere Einträge werden verhindert.",
+              "User and branch limits count all existing records. A lower limit preserves data and prevents new entries.",
+              "حدود المستخدمين والفروع تشمل جميع السجلات. تخفيض الحد يحفظ البيانات ويمنع الإضافات الجديدة."
+            )
+          }}
+        </p>
+      </aside>
+    </div>
+  }
+  @if (tab() === "modules") {
+    <p class="pa-note">
+      {{
+        ui.t(
+          "Die Firmensperre und die Abonnementlaufzeit gelten immer. „Freigeben“ erlaubt ein Modul zusätzlich zum Tarif. „Sperren“ hat Vorrang. Einzelne Funktionen bleiben zusätzlich an Benutzerrollen gebunden.",
+          "Company status and subscription dates always apply. Enable adds a module beyond the plan; Block takes priority. Individual features still require user role permissions.",
+          "حالة الشركة ومدة الاشتراك ساريتان دائماً. التفعيل يضيف وحدة خارج الخطة والحظر له الأولوية. الوظائف تتطلب أيضاً صلاحيات دور المستخدم."
+        )
+      }}
+    </p>
+    <div class="pa-modules">
+      @for (m of catalog()?.modules; track m.code) {
+        <section class="pa-panel pa-module">
+          <div class="pa-panel-head">
+            <h3>{{ ui.module(m.code) }}</h3>
+            <span
+              [class]="
+                'pa-badge ' +
+                (c.access.modules?.[m.code] ? 'active' : 'suspended')
+              "
+              >{{
+                c.access.modules?.[m.code]
+                  ? ui.t("Verfügbar", "Available", "متاح")
+                  : ui.t("Nicht verfügbar", "Unavailable", "غير متاح")
+              }}</span
+            >
+          </div>
+          <p>{{ ui.description(m.code) }}</p>
+          <label
+            >{{ ui.t("Betreiberfreigabe", "Operator setting", "إعداد المشغّل")
+            }}<select
+              #select
+              [value]="override(m.code)"
+              [disabled]="busy() || loading()"
+              (change)="moduleChange(m.code, select.value, select)"
+            >
+              <option value="inherit">{{ modeLabel("inherit") }}</option>
+              <option value="on">{{ modeLabel("on") }}</option>
+              <option value="off">{{ modeLabel("off") }}</option>
+            </select></label
+          >
+          @if (!m.is_active) {
+            <p>
+              {{
+                ui.t(
+                  "Dieses Modul ist plattformweit inaktiv.",
+                  "This module is inactive across the platform.",
+                  "هذه الوحدة غير فعالة على مستوى المنصة."
+                )
+              }}
+            </p>
+          }
+        </section>
+      }
+    </div>
+    <section class="pa-panel">
+      <div class="pa-panel-head">
+        <div>
+          <h2>
+            {{
+              ui.t(
+                "Einzelne Funktionen",
+                "Individual features",
+                "الوظائف الفردية"
+              )
+            }}
+          </h2>
+          <p>
+            {{
+              ui.t(
+                "Ausgeschaltete Funktionen sind für alle Benutzer dieser Firma gesperrt.",
+                "Disabled features are blocked for every user in this company.",
+                "الوظائف المعطلة محظورة على جميع مستخدمي هذه الشركة."
+              )
+            }}
+          </p>
+        </div>
+      </div>
+      <div class="pa-toolbar">
+        <input
+          [(ngModel)]="featureSearch"
+          [placeholder]="
+            ui.t(
+              'Funktion oder Berechtigung suchen …',
+              'Search feature or permission …',
+              'ابحث عن وظيفة أو صلاحية …'
+            )
+          "
+          [attr.aria-label]="
+            ui.t('Funktion suchen', 'Search feature', 'البحث عن وظيفة')
+          "
+        />
+      </div>
+      @for (g of groups(); track g) {
+        @if (permissions(g).length) {
+          <details [open]="!!featureSearch">
+            <summary>
+              {{ ui.permission(g) }} · {{ permissions(g).length }}
+            </summary>
+            @for (p of permissions(g); track p.code) {
+              <div class="pa-switch-row">
+                <span
+                  >{{ ui.permission(p.code) }}<small>{{ p.code }}</small></span
+                ><button
+                  class="pa-toggle"
+                  type="button"
+                  role="switch"
+                  [attr.aria-label]="
+                    ui.permission(p.code) + ' (' + p.code + ')'
+                  "
+                  [attr.aria-checked]="
+                    !c.access.blocked_permissions?.includes(p.code)
+                  "
+                  [disabled]="busy() || loading()"
+                  (click)="permissionChange(p.code)"
+                ></button>
+              </div>
+            }
+          </details>
+        }
+      }
+    </section>
+  }
+  @if (tab() === "history") {
+    <section class="pa-panel">
+      <h2>{{ ui.t("Änderungsprotokoll", "Change log", "سجل التغييرات") }}</h2>
+      <p>{{ ui.timezone }}</p>
+      <div class="pa-activity">
+        @for (a of activity(); track a.id) {
+          <article>
+            <time>{{ ui.date(a.created_at) }}</time>
+            <p>
+              <b>{{ a.actor_name || "—" }}</b> · {{ a.action }}
+            </p>
+            <p>{{ a.metadata["reason"] }}</p>
+          </article>
+        } @empty {
+          <div class="pa-empty">
+            {{
+              ui.t(
+                "Noch keine Änderungen.",
+                "No changes yet.",
+                "لا تغييرات بعد."
+              )
+            }}
+          </div>
+        }
+      </div>
+      <div class="pa-pagination">
+        <span>{{ activityPage() }} / {{ activityLast() }}</span>
+        <div>
+          <button
+            class="pa-secondary"
+            [disabled]="activityPage() <= 1"
+            (click)="loadActivity(activityPage() - 1)"
+          >
+            ←</button
+          ><button
+            class="pa-secondary"
+            [disabled]="activityPage() >= activityLast()"
+            (click)="loadActivity(activityPage() + 1)"
+          >
+            →
+          </button>
+        </div>
+      </div>
+    </section>
+  }
+} @else if (loading()) {
+  <div class="pa-empty">
+    {{
+      ui.t(
+        "Unternehmen wird geladen …",
+        "Loading company …",
+        "جارٍ تحميل الشركة …"
+      )
+    }}
+  </div>
+}
+@if (pending(); as p) {
+  <div class="pa-confirm" (keydown.escape)="!busy() && pending.set(null)">
+    <form
+      class="pa-dialog"
+      (keydown)="trapFocus($event)"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-heading"
+      #confirmForm="ngForm"
+      (ngSubmit)="confirm()"
+    >
+      <span class="pa-eyebrow">{{
+        ui.t("ÄNDERUNG BESTÄTIGEN", "CONFIRM CHANGE", "تأكيد التغيير")
+      }}</span>
+      <h2 id="confirm-heading">{{ p.title }}</h2>
+      <p>
+        {{
+          ui.t(
+            "Diese Änderung gilt für alle Benutzer des Unternehmens und wird protokolliert.",
+            "This change applies to all company users and will be recorded.",
+            "يسري هذا التغيير على جميع مستخدمي الشركة ويتم تسجيله."
+          )
+        }}
+      </p>
+      <label
+        >{{
+          ui.t(
+            "Grund / interne Notiz",
+            "Reason / internal note",
+            "السبب / ملاحظة داخلية"
+          )
+        }}<textarea
+          name="reason"
+          [(ngModel)]="reason"
+          required
+          maxlength="1000"
+          rows="3"
+          autofocus
+        ></textarea>
+      </label>
+      @if (error()) {
+        <div class="pa-alert" role="alert">{{ error() }}</div>
+      }
+      <div class="pa-actions">
+        <button class="pa-primary" [disabled]="busy() || !reason.trim()">
+          {{
+            busy()
+              ? ui.t("Wird gespeichert …", "Saving …", "جارٍ الحفظ …")
+              : ui.t("Änderung speichern", "Save change", "حفظ التغيير")
+          }}</button
+        ><button
+          class="pa-secondary"
+          type="button"
+          [disabled]="busy()"
+          (click)="pending.set(null)"
+        >
+          {{ ui.t("Abbrechen", "Cancel", "إلغاء") }}
+        </button>
+      </div>
+    </form>
+  </div>
+}

@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\V1\Platform;
 use App\Application\Audit\AuditLogger;
 use App\Application\Tenancy\Actions\CreateTenantAction;
 use App\Application\Tenancy\Data\CreateTenantData;
-use App\Domain\Tenancy\Enums\TenantStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\CreateTenantRequest;
 use App\Http\Resources\Api\V1\TenantResource;
@@ -21,7 +20,16 @@ final class TenantController extends Controller
     {
         abort_unless($request->user()?->isPlatformAdmin(), 403);
 
-        return TenantResource::collection(Tenant::query()->with('organization')->latest()->paginate(20));
+        $query = Tenant::query()->with(['organization', 'subscriptions']);
+        if ($request->filled('search')) {
+            $term = '%'.mb_substr($request->string('search')->toString(), 0, 150).'%';
+            $query->where(fn ($q) => $q->where('slug', 'ilike', $term)->orWhereHas('organization', fn ($o) => $o->where('display_name', 'ilike', $term)->orWhere('legal_name', 'ilike', $term)->orWhere('email', 'ilike', $term)));
+        }
+        if (in_array($request->input('status'), ['active', 'suspended', 'pending'], true)) {
+            $query->where('status', $request->input('status'));
+        }
+
+        return TenantResource::collection($query->latest()->paginate(20));
     }
 
     public function store(CreateTenantRequest $request, CreateTenantAction $action, AuditLogger $audit): TenantResource
@@ -49,16 +57,11 @@ final class TenantController extends Controller
         return new TenantResource($tenant->load('organization'));
     }
 
-    public function update(Request $request, Tenant $tenant, AuditLogger $audit): TenantResource
+    public function update(Request $request, Tenant $tenant, AuditLogger $audit)
     {
         abort_unless($request->user()?->isPlatformAdmin(), 403);
-        $data = $request->validate(['status' => ['sometimes', 'in:pending,active,suspended'], 'timezone' => ['sometimes', 'timezone'], 'default_locale' => ['sometimes', 'in:ar,en,de']]);
-        if (isset($data['status'])) {
-            $data['status'] = TenantStatus::from($data['status']);
-        }
-        $tenant->update($data);
-        $audit->record('platform.tenant.updated', $request, Tenant::class, $tenant->id, ['changes' => array_keys($data)]);
+        $request->merge(['action' => 'access']);
 
-        return new TenantResource($tenant->load('organization'));
+        return app(AccessController::class)->change($request, $tenant);
     }
 }

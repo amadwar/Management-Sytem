@@ -12,11 +12,11 @@ final class Subscription extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['tenant_id', 'plan_id', 'status', 'trial_ends_at', 'starts_at', 'ends_at', 'auto_renew'];
+    protected $guarded = ['id'];
 
     protected function casts(): array
     {
-        return ['trial_ends_at' => 'datetime', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'auto_renew' => 'boolean'];
+        return ['trial_ends_at' => 'immutable_datetime', 'starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'auto_renew' => 'boolean', 'plan_snapshot' => 'array', 'cancelled_at' => 'immutable_datetime'];
     }
 
     public function plan(): BelongsTo

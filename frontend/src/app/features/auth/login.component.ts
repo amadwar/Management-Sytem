@@ -65,7 +65,7 @@ export class LoginComponent {
       error: (e) => {
         this.loading.set(false);
         this.error.set(
-          e.status === 0
+          e.error?.code==='company_access_unavailable' ? e.error.message : e.status === 0
             ? 'Cannot reach the server. Check the API address and allowed frontend origin.'
             : e.status === 429
               ? 'Too many attempts. Please wait a minute.'

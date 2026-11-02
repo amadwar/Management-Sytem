@@ -13,6 +13,7 @@ interface ModuleRow {
   description?: string;
   is_core: boolean;
   enabled: boolean;
+  allowed?: boolean;
 }
 
 @Component({
@@ -51,6 +52,7 @@ interface ModuleRow {
           </small>
 
           <div style="margin-top: 1rem;">
+            @if(module.allowed===false){<p>{{'Contact the platform operator to enable this module.'|translate}}</p>}
             @if (module.is_core) {
               <button
                 type="button"
@@ -61,7 +63,7 @@ interface ModuleRow {
               <button
                 type="button"
                 class="primary"
-                [disabled]="loadingCode() === module.code"
+                [disabled]="loadingCode() === module.code || module.allowed===false"
                 (click)="toggleModule(module)"
               >
                 @if (loadingCode() === module.code) {

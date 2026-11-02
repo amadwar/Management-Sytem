@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Application\Platform\TenantAccess;
+use App\Domain\Identity\Enums\UserStatus;
 use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BranchController;
@@ -13,12 +15,13 @@ use App\Http\Controllers\Api\V1\Crm\LeadController as CrmLeadController;
 use App\Http\Controllers\Api\V1\Crm\NoteController as CrmNoteController;
 use App\Http\Controllers\Api\V1\Crm\TagController as CrmTagController;
 use App\Http\Controllers\Api\V1\Crm\WorkspaceController;
-use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\FinanceController;
-use App\Http\Controllers\Api\V1\OnboardingController;
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\ModuleController;
+use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PermissionController;
+use App\Http\Controllers\Api\V1\Platform\AccessController;
 use App\Http\Controllers\Api\V1\Platform\PlanController as PlatformPlanController;
 use App\Http\Controllers\Api\V1\Platform\TenantController as PlatformTenantController;
 use App\Http\Controllers\Api\V1\PlatformAuthController;
@@ -27,6 +30,8 @@ use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SalesDocumentController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Models\Tenant;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -41,6 +46,11 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:10,1');
 
         Route::middleware('auth:sanctum')->group(function (): void {
+            Route::get('access', function (Request $request) {
+                abort_unless($request->user()->tenant_id && $request->user()->status === UserStatus::Active, 403);
+
+                return ['data' => app(TenantAccess::class)->capabilities(Tenant::query()->findOrFail($request->user()->tenant_id))];
+            });
             Route::get('me', [AuthController::class, 'me']);
             Route::post('logout', [AuthController::class, 'logout']);
         });
@@ -54,6 +64,11 @@ Route::prefix('v1')->group(function (): void {
             'auth:sanctum',
             'platform.admin',
         ])->group(function (): void {
+            Route::get('overview', [AccessController::class, 'overview']);
+            Route::get('catalog', [AccessController::class, 'catalog']);
+            Route::get('activity', [AccessController::class, 'activity']);
+            Route::get('tenants/{tenant}/access', [AccessController::class, 'details']);
+            Route::post('tenants/{tenant}/access', [AccessController::class, 'change']);
             Route::get('auth/me', [PlatformAuthController::class, 'me']);
             Route::post('auth/logout', [PlatformAuthController::class, 'logout']);
 
@@ -164,7 +179,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get(
             'organization',
             [OrganizationController::class, 'show']
-        );
+        )->middleware('permission:organization.view');
 
         Route::put(
             'organization',
@@ -245,7 +260,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get(
             'modules',
             [ModuleController::class, 'index']
-        );
+        )->middleware('permission:modules.view');
 
         Route::put(
             'modules/{module}/activation',

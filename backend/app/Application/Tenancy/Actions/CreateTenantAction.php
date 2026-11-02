@@ -30,6 +30,7 @@ final class CreateTenantAction
                 'timezone' => $data->timezone,
             ]);
 
+            $tenant->forceFill(['billing_enforced' => true])->save();
             Organization::withoutGlobalScopes()->create([
                 'tenant_id' => $tenant->id,
                 'public_id' => (string) Str::uuid(),

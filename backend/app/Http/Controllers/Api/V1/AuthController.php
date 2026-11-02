@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Application\Platform\TenantAccess;
 use App\Domain\Identity\Enums\UserStatus;
-use App\Domain\Tenancy\Enums\TenantStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Resources\Api\V1\UserResource;
@@ -22,7 +22,7 @@ final class AuthController extends Controller
     {
         $tenant = Tenant::query()->where('slug', $request->string('workspace'))->first();
 
-        if ($tenant === null || $tenant->status !== TenantStatus::Active) {
+        if ($tenant === null) {
             throw ValidationException::withMessages(['workspace' => ['Invalid workspace or credentials.']]);
         }
 
@@ -35,6 +35,7 @@ final class AuthController extends Controller
             throw ValidationException::withMessages(['email' => ['Invalid workspace or credentials.']]);
         }
 
+        app(TenantAccess::class)->assertAllowed($tenant);
         $user->forceFill(['last_login_at' => now()])->save();
         $token = $user->createToken($request->string('device_name')->toString() ?: 'web')->plainTextToken;
 

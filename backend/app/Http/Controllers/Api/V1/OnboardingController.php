@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Application\Audit\AuditLogger;
 use App\Application\Finance\FinanceService;
+use App\Application\Platform\TenantAccess;
 use App\Domain\Tenancy\TenantContext;
 use App\Http\Controllers\Controller;
 use App\Models\CatalogItem;
@@ -30,7 +31,7 @@ final class OnboardingController extends Controller
             'workspace' => $context->tenant()->slug,
             'profile' => [...$organization->only(['legal_name', 'display_name', 'email', 'phone', 'address', 'tax_number', 'country_id', 'currency_id']),
                 'locale' => $context->tenant()->default_locale, 'timezone' => $context->tenant()->timezone],
-            'modules' => $modules->map(fn ($m) => ['code' => $m->code, 'enabled' => TenantModule::query()->where('module_id', $m->id)->where('enabled', true)->exists()]),
+            'modules' => $modules->map(fn ($m) => ['code' => $m->code, 'allowed' => app(TenantAccess::class)->moduleAllowed($context->tenant(), $m->code), 'enabled' => app(TenantAccess::class)->moduleAllowed($context->tenant(), $m->code) && TenantModule::query()->where('module_id', $m->id)->where('enabled', true)->exists()]),
             'can_configure' => collect(['organization.update', 'modules.manage', 'finance.manage'])->every(fn ($p) => $request->user()->hasPermission($p)),
             'checklist' => [
                 'company' => filled($organization->address) && filled($organization->phone) && $organization->country_id && $organization->currency_id,
@@ -61,6 +62,7 @@ final class OnboardingController extends Controller
             $organization->update(collect($data)->except(['locale', 'timezone', 'modules'])->all());
             $context->tenant()->update(['default_locale' => $data['locale'], 'timezone' => $data['timezone']]);
             foreach ($modules as $module) {
+                abort_unless(app(TenantAccess::class)->moduleAllowed($context->tenant(), $module->code), 403, 'Dieses Modul wurde vom Betreiber gesperrt.');
                 TenantModule::query()->updateOrCreate(['module_id' => $module->id], ['enabled' => true]);
             }
             if (in_array('finance', $data['modules'], true)) {
