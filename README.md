@@ -112,3 +112,9 @@ This avoids ambiguity when the same email exists in multiple tenants.
 ## Plattformverwaltung
 
 Die Betreiberoberfläche unter `/platform/overview` verwaltet Firmenzugänge, Module, einzelne Funktionen, Tarife, 14–30-tägige kostenlose Testphasen und zeitlich begrenzte Abonnements. Bedienung und Laufzeitregeln: [Plattformverwaltung](docs/PLATFORM_ADMIN.md).
+
+## Vorschau und Katalog
+
+- [Arabischer Möbel-Katalog (PDF)](output/pdf/MDR-Furniture-Catalog-AR.pdf)
+- [Vorschau der Plattformverwaltung](output/platform/platform-overview-de.png)
+- [Prüfbericht der Plattformverwaltung](docs/PLATFORM_VALIDATION_REPORT.md)

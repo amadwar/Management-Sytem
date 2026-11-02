@@ -5,7 +5,7 @@
 - Backend: **101 Tests, 809 Assertions erfolgreich** gegen die lokale PostgreSQL-Testdatenbank.
 - Oberfläche: **26 Tests in 7 Dateien erfolgreich**.
 - Produktionsbuild erfolgreich, initiale Dateien ca. **468 kB**, innerhalb der vorhandenen Größenlimits.
-- `git diff --check` ohne Befund; geänderte PHP-Dateien mit Pint, neue Verwaltungsseiten mit Prettier formatiert.
+- `git diff --check` ohne Befund; gesamtes Backend besteht die Pint-Formatprüfung, neue Verwaltungsseiten mit Prettier formatiert.
 - Neue Migration erfolgreich in der isolierten Vorschau `business_saas_preview` angewendet. Vorhandene Demo bleibt als Altbestand verfügbar.
 
 ## Nachgewiesene Regeln
@@ -34,3 +34,7 @@ Vorschauaufnahme: `output/platform/platform-overview-de.png` (lokales Ergebnis, 
 ## Grenzen
 
 Lokale Funktionsprüfung, kein Lasttest und keine unabhängige Sicherheitsprüfung. Hosting wurde wie vereinbart nicht eingerichtet. Abonnementzahlungen, automatische Betreiberrechnungen und E-Mail-Erinnerungen sind nicht integriert; die Oberfläche beschreibt diesen Umfang ausdrücklich. Preise und Verträge müssen vom Betreiber festgelegt werden. Weitere Anforderungen für den öffentlichen Betrieb stehen in `COMMERCIAL_READINESS.md`.
+
+## Erneute Prüfung vor Git-Upload
+
+Alle 101 Backendtests (809 Assertions), 26 Oberflächentests und der Produktionsbuild am 2. November 2026 erneut erfolgreich. Bei der vollständigen Formatprüfung lediglich Zeilenenden und abschließende Leerzeilen in sieben älteren Testdateien bereinigt; danach besteht die gesamte Backend-Formatprüfung. Lokale Konfigurationsdateien, Betreiber-Zugangsdaten, Datenbanken und Backups sind vom Upload ausgeschlossen. Der Katalog und die Plattformvorschau werden als Dokumentationsmaterial mit versioniert.
