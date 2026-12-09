@@ -1,0 +1,138 @@
+
+name: MDR Business Platform CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Laravel Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: business_saas_testing
+          POSTGRES_USER: business
+          POSTGRES_PASSWORD: business_local_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U business -d business_saas_testing"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: business_saas_testing
+      DB_USERNAME: business
+      DB_PASSWORD: business_local_password
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      REDIS_HOST: 127.0.0.1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_pgsql, gd, intl, zip, bcmath, redis
+          coverage: none
+
+      - name: Prepare test environment
+        run: |
+          cp .env.testing.example .env.testing
+          cp .env.testing.example .env
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Generate testing key
+        run: php artisan key:generate --env=testing
+
+      - name: Validate Composer
+        run: composer validate
+
+      - name: Security audit
+        run: composer audit
+
+      - name: Check code formatting
+        run: composer lint
+
+      - name: Run database migrations
+        run: php artisan migrate --env=testing --force
+
+      - name: Run backend tests
+        run: composer test
+
+  frontend:
+    name: Angular Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Security audit
+        run: npm audit --audit-level=high
+
+      - name: TypeScript validation
+        run: npx tsc --noEmit -p tsconfig.app.json
+
+      - name: Run frontend tests
+        run: npm test -- --watch=false
+        env:
+          CI: 'true'
+
+      - name: Production build
+        run: npm run build
